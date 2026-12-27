@@ -13,13 +13,13 @@ $hidden = @(
 )
 
 .venv\Scripts\flet pack Main.py `
-    --name HydroponicsControl `
+    --name Verdyra `
     --icon assets\AppIcon.ico `
     --add-data "assets;assets" `
     --hidden-import $hidden `
-    --product-name "Hydroponics Control" `
-    --file-description "Hydroponics controller monitoring and setup" `
-    --product-version 0.12.0 --file-version 0.12.0 `
+    --product-name "Verdyra" `
+    --file-description "Verdyra hydroponics monitor" `
+    --product-version 0.13.0 --file-version 0.13.0 `
     --distpath dist -y
 if (-not $?) { exit 1 }
-Write-Host "Built dist\HydroponicsControl.exe"
+Write-Host "Built dist\Verdyra.exe"

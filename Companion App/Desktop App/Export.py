@@ -55,7 +55,7 @@ def export_meta(node: str, metrics: list[str], since_ms: int | None, until_ms: i
                 healthy_only: bool, boots: list[int], cfg_revs: list[int], fw: str = "") -> dict:
     return {
         "exported_utc": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
-        "app": "Hydroponics Control",
+        "app": "Verdyra",
         "contract_version": 2,
         "node": node,
         "firmware": fw,
@@ -67,6 +67,6 @@ def export_meta(node: str, metrics: list[str], since_ms: int | None, until_ms: i
             "until_utc": iso(until_ms) if until_ms is not None else None,
             "usable_values_only": healthy_only,
         },
-        "notes": "sample_utc = laptop receive time minus the controller's reported age. "
+        "notes": "sample_utc = device receive time minus the controller's reported age. "
                  "History resolution is the 3 s telemetry period.",
     }

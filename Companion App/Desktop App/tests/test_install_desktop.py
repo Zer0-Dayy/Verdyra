@@ -15,7 +15,7 @@ def test_reinstall_keeps_history_and_other_launchers(tmp_path, monkeypatch, shar
     monkeypatch.setattr(InstallDesktop, "__file__", str(tmp_path / "InstallDesktop.py"))
     monkeypatch.setattr(InstallDesktop.shutil, "which", lambda name: None)
 
-    source = tmp_path / "dist" / "HydroponicsControl"
+    source = tmp_path / "dist" / "Verdyra"
     icon = tmp_path / "assets" / "AppIcon-256.png"
     history = data / "HydroponicsControlApp" / "Readings.sqlite3"
     viewer = data / "applications" / "com.appveyor.flet.desktop"
@@ -32,8 +32,8 @@ def test_reinstall_keeps_history_and_other_launchers(tmp_path, monkeypatch, shar
         InstallDesktop.main()
 
     run()
-    launcher = viewer.with_name("HydroponicsControl.desktop") if shared_launcher else viewer
-    installed = data / "HydroponicsControl" / source.name
+    launcher = viewer.with_name("Verdyra.desktop") if shared_launcher else viewer
+    installed = data / "Verdyra" / source.name
     assert installed.stat().st_mode & 0o111
     shortcut = Path.home() / "Desktop" / launcher.name
     shortcut.parent.mkdir()

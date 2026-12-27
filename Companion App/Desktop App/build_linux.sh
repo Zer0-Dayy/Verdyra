@@ -14,15 +14,15 @@ fi
 "${PIP[@]}" install --quiet -r Requirements-build.txt
 
 "$VENV/bin/flet" pack Main.py \
-    --name HydroponicsControl \
+    --name Verdyra \
     --icon assets/AppIcon.png \
     --add-data "assets:assets" \
     --hidden-import BleLink DemoController OsBond dbus_fast.aio dbus_fast.service \
     --bundle-id com.appveyor.flet \
-    --product-name "Hydroponics Control" \
-    --product-version 0.12.0 \
+    --product-name "Verdyra" \
+    --product-version 0.13.0 \
     --distpath dist -y
-echo "Built dist/HydroponicsControl"
+echo "Built dist/Verdyra"
 
 if [ "${1:-}" = "--install" ]; then
     "$VENV/bin/python" InstallDesktop.py

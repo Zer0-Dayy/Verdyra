@@ -1,0 +1,10 @@
+**/build/
+**/dist/
+**/*.spec
+**/*.jks
+**/*.keystore
+**/*.p12
+**/*.apk
+**/.dart_tool/
+**/*.egg-info/
+**/pubspec.lock

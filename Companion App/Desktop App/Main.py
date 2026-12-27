@@ -1,4 +1,4 @@
-"""Hydroponics Control desktop app."""
+"""Verdyra desktop app."""
 
 import argparse
 import asyncio
@@ -65,7 +65,7 @@ class ControlApp:
         self.theme_name = self.store.setting(GLOBAL, "theme", "system")
         self.closed = False
 
-        page.title = "Hydroponics Control" + (" (demo)" if demo else "")
+        page.title = "Verdyra" + (" (demo)" if demo else "")
         Theme.apply_theme(page)
         page.theme_mode = THEMES.get(self.theme_name, ft.ThemeMode.SYSTEM)
         page.padding = 0
@@ -83,7 +83,7 @@ class ControlApp:
         top_bar = ft.Container(
             content=ft.Row([
                 self._logo(),
-                ft.Column([ft.Text("Hydroponics Control", size=17, weight=ft.FontWeight.BOLD, color=Theme.TEXT),
+                ft.Column([ft.Text("Verdyra", size=17, weight=ft.FontWeight.BOLD, color=Theme.TEXT),
                            Theme.caption("Demo simulator" if demo else "Local monitoring over Bluetooth", 11)],
                           spacing=0),
                 ft.Container(self.status, expand=True, alignment=ft.Alignment.CENTER_RIGHT),

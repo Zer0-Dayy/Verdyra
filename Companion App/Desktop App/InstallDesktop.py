@@ -17,7 +17,9 @@ def is_app_launcher(path: Path, executable: Path) -> bool:
     if not path.is_file():
         return False
     lines = path.read_text(encoding="utf-8").splitlines()
-    return "Name=Hydroponics Control" in lines and f'Exec="{executable}"' in lines
+    legacy = executable.parent.parent / "HydroponicsControl" / "HydroponicsControl"
+    return any(f"Name={name}" in lines and f'Exec="{target}"' in lines
+               for name, target in (("Verdyra", executable), ("Hydroponics Control", legacy)))
 
 
 def install_file(source: Path, destination: Path, executable: bool = False) -> None:
@@ -35,19 +37,19 @@ def install_file(source: Path, destination: Path, executable: bool = False) -> N
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Install Hydroponics Control for this user (Linux)")
+    parser = argparse.ArgumentParser(description="Install Verdyra for this user (Linux)")
     parser.add_argument("--uninstall", action="store_true", help="Remove the app and keep local readings")
     args = parser.parse_args()
     if not sys.platform.startswith("linux"):
-        parser.error("This installer is for Linux desktops. On Windows, run the built HydroponicsControl.exe "
+        parser.error("This installer is for Linux desktops. On Windows, run the built Verdyra.exe "
                      "(see Readme.md).")
 
     data_home = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
-    install_dir = data_home / "HydroponicsControl"
+    install_dir = data_home / "Verdyra"
     applications_dir = data_home / "applications"
-    installed_executable = install_dir / "HydroponicsControl"
+    installed_executable = install_dir / "Verdyra"
     installed_icon = install_dir / "AppIcon.png"
-    launcher_names = (f"{VIEWER_APP_ID}.desktop", "HydroponicsControl.desktop")
+    launcher_names = (f"{VIEWER_APP_ID}.desktop", "Verdyra.desktop")
     launcher = None
 
     if args.uninstall:
@@ -55,10 +57,10 @@ def main() -> None:
         installed_icon.unlink(missing_ok=True)
         if install_dir.is_dir() and not any(install_dir.iterdir()):
             install_dir.rmdir()
-        print("Hydroponics Control removed. Local readings and settings were kept.")
+        print("Verdyra removed. Local readings and settings were kept.")
     else:
         source = Path(__file__).resolve().parent
-        executable = source / "dist" / "HydroponicsControl"
+        executable = source / "dist" / "Verdyra"
         icon = source / "assets" / "AppIcon-256.png"
         if not executable.is_file() or not icon.is_file():
             parser.error("Build first with: ./build_linux.sh")
@@ -79,7 +81,7 @@ def main() -> None:
         print(f"Application launcher installed: {launcher}")
 
     for directory in (applications_dir, Path.home() / "Desktop"):
-        for name in launcher_names:
+        for name in (*launcher_names, "HydroponicsControl.desktop"):
             path = directory / name
             if path != launcher and is_app_launcher(path, installed_executable):
                 path.unlink()
@@ -91,7 +93,7 @@ def install_launcher(launcher: Path, installed_executable: Path, installed_icon:
     launcher.write_text(
         "[Desktop Entry]\n"
         "Type=Application\n"
-        "Name=Hydroponics Control\n"
+        "Name=Verdyra\n"
         "Comment=Monitor and configure your hydroponics controller\n"
         f'Exec="{installed_executable}"\n'
         f"Icon={installed_icon}\n"
