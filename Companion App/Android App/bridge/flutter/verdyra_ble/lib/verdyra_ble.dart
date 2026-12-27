@@ -122,11 +122,7 @@ class _Radio extends FletService {
     switch (method) {
       case 'subscribe':
         _listeners.add(
-          UniversalBle.characteristicValueStream(
-            id,
-            uuid,
-            serviceId: service,
-          ).listen((bytes) {
+          UniversalBle.characteristicValueStream(id, uuid).listen((bytes) {
             if (token == _generation) {
               control.triggerEvent(
                 'packet',
