@@ -4,7 +4,7 @@ on:
   pull_request:
     paths: ['Companion App/**', '.github/workflows/companion.yml']
   push:
-    branches: [main, verdyra-companion]
+    branches: [main, 'verdyra-*']
     paths: ['Companion App/**', '.github/workflows/companion.yml']
     tags: ['v*']
 
@@ -22,12 +22,12 @@ jobs:
       run:
         working-directory: Companion App/Desktop App
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - run: python -m pip install -r Requirements-dev.txt
-      - run: python -m pytest tests -q
+      - run: python -m pytest tests "../Android App/tests" -q
       - if: runner.os == 'Windows'
         shell: powershell
         run: |
@@ -37,7 +37,7 @@ jobs:
         run: |
           ./build_linux.sh
           tar -C dist -czf dist/Verdyra-linux-x86_64.tar.gz Verdyra
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: desktop-${{ runner.os }}
           path: Companion App/Desktop App/dist/Verdyra-*
@@ -49,11 +49,11 @@ jobs:
       run:
         working-directory: Companion App/Android App
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -73,8 +73,50 @@ jobs:
           grep -q "armeabi-v7a" badging.txt
           grep -q "arm64-v8a" badging.txt
           grep -q 'VerdyraBle\|verdyra_ble' build/flutter/lib/flet_generated.dart
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: android-build
           path: Companion App/Android App/Verdyra-android.apk
           if-no-files-found: error
+
+  release:
+    needs: [desktop, android]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          path: assets
+          merge-multiple: true
+      - name: Sign Android and verify the release certificate
+        id: sign
+        working-directory: assets
+        env:
+          KEYSTORE: ${{ secrets.VERDYRA_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.VERDYRA_KEYSTORE_PASSWORD }}
+        run: |
+          if [[ -z "$KEYSTORE" || -z "$STORE_PASSWORD" ]]; then
+            echo "::notice::Signing secrets unavailable. Sign the Android build offline before publishing."
+            exit 0
+          fi
+          umask 077
+          key="$RUNNER_TEMP/release.p12"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEYSTORE" | base64 --decode > "$key"
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" sign --ks "$key" --ks-key-alias verdyra --ks-pass env:STORE_PASSWORD Verdyra-android.apk
+          "$signer" verify --verbose --print-certs Verdyra-android.apk > "$RUNNER_TEMP/cert"
+          grep -iq '73aa2b6c95cdf10a0e14f2e983cb6d16028b645301e3bf28ee87d30d81d0cc51' "$RUNNER_TEMP/cert"
+          echo "verified=true" >> "$GITHUB_OUTPUT"
+      - name: Draft a GitHub release
+        if: steps.sign.outputs.verified == 'true'
+        working-directory: assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum Verdyra-android.apk Verdyra-linux-x86_64.tar.gz Verdyra-windows-x64.exe > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
+            --title "Verdyra $GITHUB_REF_NAME" --generate-notes SHA256SUMS \
+            Verdyra-android.apk Verdyra-linux-x86_64.tar.gz Verdyra-windows-x64.exe

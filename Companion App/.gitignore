@@ -8,3 +8,4 @@
 **/.dart_tool/
 **/*.egg-info/
 **/pubspec.lock
+**/.flutter-plugins-dependencies

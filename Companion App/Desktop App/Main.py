@@ -137,8 +137,7 @@ class ControlApp:
     def _layout(self):
         small = self.compact
         title = ft.Column([self.brand, self.subtitle], spacing=0, expand=small)
-        self.status.wrap = not small
-        self.status.scroll = ft.ScrollMode.HIDDEN if small else None
+        self.status.spacing = 5 if small else 8
         header = [self.menu if small else self._logo(), title]
         if not small:
             header.append(ft.Container(self.status, expand=True, alignment=ft.Alignment.CENTER_RIGHT))
@@ -210,6 +209,8 @@ class ControlApp:
         """Ages ("12 s ago"), state staleness and link badges move without new frames."""
         while not self.closed:
             await asyncio.sleep(2)
+            if self.closed or self.page.session.connection is None:
+                continue
             if self.current == "Dashboard" and self.session.diagnostics_due:
                 self.run(self.session.refresh_diagnostics)
             if self.current in ("Dashboard", "Sensors", "Calibration", "Connection", "Wi-Fi"):
@@ -222,7 +223,7 @@ class ControlApp:
         s = self.session
         state = s.state or {}
         chips = []
-        if s.node:
+        if s.node and not self.compact:
             chips.append(Theme.chip(s.node, Theme.SEED, ft.Icons.MEMORY_ROUNDED))
         if s.connected:
             chips.append(Theme.chip("Demo" if s.demo else "Bluetooth", Theme.GOOD, ft.Icons.BLUETOOTH_CONNECTED_ROUNDED))

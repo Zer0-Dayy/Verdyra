@@ -87,6 +87,8 @@ class ConnectionPage:
         self.actions.controls = actions
         self.scan_button.disabled = self.scanning or self.busy or s.connected or s.ble_reconnecting
         self.scan_ring.visible = self.scanning
+        if s.connected:
+            self.targets = []
         self._paint_results()
         return [self.root]
 
@@ -106,7 +108,7 @@ class ConnectionPage:
                 ], vertical_alignment=ft.CrossAxisAlignment.CENTER),
                 bgcolor=Theme.tint(Theme.NEUTRAL, 0.06), border_radius=12, padding=12,
             ))
-        if not rows and not self.scanning:
+        if not rows and not self.scanning and not self.app.session.connected:
             rows.append(Theme.caption("No controllers listed yet. Scan with the ESP powered and nearby."))
         self.results.controls = rows
 

@@ -259,22 +259,37 @@ class DashboardPage:
             return self.root
 
         def summary(icon, label, value, detail):
+            if self.app.compact:
+                return Theme.card([
+                    Theme.overline(label), value, detail,
+                ], expand=True, padding=12, spacing=4)
             return Theme.card([ft.Row([ft.Icon(icon, size=18, color=Theme.MUTED), Theme.overline(label)], spacing=6),
-                               value, detail], width=300 if self.app.compact else 228, padding=16, spacing=6)
+                               value, detail], width=228, padding=16, spacing=6)
 
+        overview = [
+            summary(ft.Icons.LINK_ROUNDED, "Data link", self.link_value, self.link_detail),
+            summary(ft.Icons.POWER_ROUNDED, "Power", self.power_value, self.power_detail),
+            summary(ft.Icons.LIGHTBULB_OUTLINE_ROUNDED, "Grow lamp", self.lamp_value, self.lamp_reason),
+            summary(ft.Icons.NOTIFICATIONS_ACTIVE_OUTLINED, "Alarms", self.alarm_value, self.alarm_detail),
+        ]
+        if self.app.compact:
+            summary_rows = [
+                Theme.title(self.app.session.node or "Controller", 18),
+                ft.Row(overview[:2]), ft.Row(overview[2:]),
+                ft.Row([self.recorded_value, self.recorded_detail], wrap=True),
+            ]
+        else:
+            overview.append(summary(ft.Icons.STORAGE_ROUNDED, "Recorded here",
+                                    self.recorded_value, self.recorded_detail))
+            summary_rows = [ft.Row(overview, wrap=True, spacing=12, run_spacing=12)]
         self.root = ft.Column([
             self.alarm_banner,
-            ft.Row([
-                summary(ft.Icons.LINK_ROUNDED, "Data link", self.link_value, self.link_detail),
-                summary(ft.Icons.POWER_ROUNDED, "Power", self.power_value, self.power_detail),
-                summary(ft.Icons.LIGHTBULB_OUTLINE_ROUNDED, "Grow lamp", self.lamp_value, self.lamp_reason),
-                summary(ft.Icons.NOTIFICATIONS_ACTIVE_OUTLINED, "Alarms", self.alarm_value, self.alarm_detail),
-                summary(ft.Icons.STORAGE_ROUNDED, "Recorded here", self.recorded_value, self.recorded_detail),
-            ], wrap=True, spacing=12, run_spacing=12),
+            *summary_rows,
             ft.Row([Theme.title("Live readings"),
                     Theme.caption("Bands are indicative, not crop advice. Values update every 3 s.")],
                    wrap=True, spacing=14, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-            ft.Row([card.control for card in self.cards.values()], wrap=True, spacing=12, run_spacing=12),
+            ft.Row([card.control for card in self.cards.values()], wrap=True, spacing=12, run_spacing=12,
+                   alignment=ft.MainAxisAlignment.CENTER if self.app.compact else ft.MainAxisAlignment.START),
             self.hardware.control,
         ], spacing=16)
         self.refresh("all")
@@ -292,7 +307,7 @@ class DashboardPage:
             return []
         state = s.state or {}
         safety = state.get("safety", {})
-        self.link_value.value = "Bluetooth" if s.connected else "Offline"
+        self.link_value.value = ("Demo" if s.demo else "Bluetooth") if s.connected else "Offline"
         if s.connected:
             self.link_detail.value = ("No telemetry: readings are not updating" if not s.telemetry_fresh
                                       else "Commands available" if s.can_command else "State stale")

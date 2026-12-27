@@ -42,7 +42,9 @@ class Session:
             from BleLink import BleLink
             self.demo_controller = None
             self.ble = BleLink(self._on_message, self._on_disconnect, radio)
-        self.node: str | None = store.setting(GLOBAL, "last_node")
+        self.node: str | None = store.setting(GLOBAL, "last_demo_node" if demo else "last_node")
+        if not demo and self.node == "Hydro-ESP1 (demo)":
+            self.node = None
         self.state: dict | None = None
         self.state_at = 0.0
         self.telemetry_at = 0.0
@@ -233,7 +235,7 @@ class Session:
         previous = self.state
         if state["node"] != self.node:
             self.node = state["node"]
-            self.store.set_setting(GLOBAL, "last_node", self.node)
+            self.store.set_setting(GLOBAL, "last_demo_node" if self.demo else "last_node", self.node)
             self.readings.clear()
         if previous and previous["boot"] != state["boot"]:
             self.readings.clear()

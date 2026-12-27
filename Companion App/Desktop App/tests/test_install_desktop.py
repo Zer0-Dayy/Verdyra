@@ -48,3 +48,26 @@ def test_reinstall_keeps_history_and_other_launchers(tmp_path, monkeypatch, shar
     assert history.read_bytes() == b"readings"
     if shared_launcher:
         assert viewer.read_text() == "Name=Another app\nExec=another\n"
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux desktop installer")
+def test_upgrade_replaces_only_owned_shortcuts(tmp_path, monkeypatch):
+    data = tmp_path / "data"
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("XDG_DATA_HOME", str(data))
+    monkeypatch.setattr(InstallDesktop, "__file__", str(tmp_path / "InstallDesktop.py"))
+    monkeypatch.setattr(InstallDesktop.shutil, "which", lambda name: None)
+    monkeypatch.setattr(sys, "argv", ["InstallDesktop.py"])
+    launcher = data / "applications" / "com.appveyor.flet.desktop"
+    old = data / "HydroponicsControl" / "HydroponicsControl"
+    unrelated = launcher.with_name("HydroponicsControl.desktop")
+    source = tmp_path / "dist" / "Verdyra"
+    icon = tmp_path / "assets" / "AppIcon-256.png"
+    for path in (source, icon, launcher):
+        path.parent.mkdir(parents=True)
+        path.write_bytes(b"stub")
+    launcher.write_text(f'Name=Hydroponics Control\nExec="{old}"\n')
+    unrelated.write_text("Name=Other\nExec=other\n")
+    InstallDesktop.main()
+    assert "Name=Verdyra\n" in launcher.read_text()
+    assert unrelated.read_text() == "Name=Other\nExec=other\n"
