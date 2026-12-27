@@ -8,3 +8,6 @@ dependencies:
     sdk: flutter
   flet: 1.0.1
   universal_ble: 3.1.0
+  # Flet 1.0.1's APK template forces jni 1.0.0. Later plugins require newer bindings.
+  path_provider_android: 2.2.22
+  shared_preferences_android: 2.4.28
