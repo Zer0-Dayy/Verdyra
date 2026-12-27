@@ -2,7 +2,7 @@
 
 This is the program that runs on Verdyra's ESP32-S3. It reads seven sensor
 modules, saves calibration settings and decides when to switch the grow
-lamp. The desktop app can show you those decisions over Bluetooth, but
+lamp. The Verdyra app can show you those decisions over Bluetooth, but
 you can close the app and the controller will keep working.
 
 The current version is **0.12.0**. It targets the **ESP32-S3-WROOM-1-N16R8**
@@ -15,7 +15,7 @@ with 16 MB of flash storage and 8 MB of octal PSRAM (extra working memory).
 
 You can compile the firmware and run the logic tests on your computer
 before you have a board. To see the dashboard first, try the
-[desktop simulator](../BluetoothControlApp/Readme.md#walk-through-the-demo).
+[desktop simulator](../Companion%20App/Desktop%20App/Readme.md#walk-through-the-demo).
 
 1. Install PlatformIO using the VS Code extension, or run
    `python -m pip install platformio` in an activated Python virtual
@@ -96,20 +96,20 @@ single-sensor programs don't advertise over Bluetooth.
 
 ### 4. Check the readings
 
-[Connect the desktop app](../BluetoothControlApp/Readme.md#connect-to-a-controller)
+[Connect Verdyra](../Companion%20App/Desktop%20App/Readme.md#connect-to-a-controller)
 to **Hydro-ESP1**. On **Dashboard**, check the power mode and how recently
 each reading arrived. Open **Sensors** to enable the modules you've fitted.
-Then [calibrate pH, TDS and light](../BluetoothControlApp/Readme.md#calibrate-a-probe)
+Then [calibrate pH, TDS and light](../Companion%20App/Desktop%20App/Readme.md#calibrate-a-probe)
 against known references.
 
 ### MQTT publishing
 
 If another program needs the measurements, follow the
-[Wi-Fi and MQTT setup](../BluetoothControlApp/Readme.md#publish-readings-to-mqtt).
+[Wi-Fi and MQTT setup](../Companion%20App/Desktop%20App/Readme.md#publish-readings-to-mqtt).
 The board sends usable readings to a broker every 10 seconds. The default
 port is `1883`. Use a trusted network. Bluetooth carries Wi-Fi credentials
 unencrypted, and the broker connection has no encryption or login.
-See the [MQTT fields and topics](../BluetoothControlApp/FirmwareContract.md#mqtt-publishing).
+See the [MQTT fields and topics](../Companion%20App/FirmwareContract.md#mqtt-publishing).
 
 ### Bring-up and acceptance images
 
@@ -154,13 +154,13 @@ python tools/UartCalcCheck.py /dev/ttyUSB0
 - **The reset reason is `BROWNOUT`.** The supply voltage dropped. Check the
   voltage and connections under load. Compare your setup with the
   [power measurements](docs/bench-notes.md#external-power-sense-bring-up-test_power_sense-wp9-gate).
-- **You want to check Bluetooth for 90 seconds.** Disconnect the desktop
-  app first. The board accepts one Bluetooth client at a time. On Linux,
-  use the [app's Python environment](../BluetoothControlApp/Readme.md#linux)
+- **You want to check Bluetooth for 90 seconds.** Disconnect Verdyra on your computer or
+  phone first. The board accepts one Bluetooth client at a time. On Linux,
+  use the [app's Python environment](../Companion%20App/Desktop%20App/Readme.md#linux)
   to run the following command from `Firmware/`.
 
   ```sh
-  ../BluetoothControlApp/.venv/bin/python tools/ble_bench.py ../BluetoothControlApp stream 90
+  "../Companion App/Desktop App/.venv/bin/python" tools/ble_bench.py "../Companion App/Desktop App" stream 90
   ```
 
   The [configuration and Wi-Fi failure tests](tools/) write test settings
@@ -219,7 +219,7 @@ To follow one light reading through the code, start here.
    three seconds and controller state every two seconds while subscribed.
    A reading with no usable value travels as JSON `null` with its health
    status. Command results and alarm events share the Result characteristic
-   in [BLE contract v2](../BluetoothControlApp/FirmwareContract.md).
+   in [BLE contract v2](../Companion%20App/FirmwareContract.md).
 
 ### Where to make a change
 

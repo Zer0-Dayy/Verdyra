@@ -6,25 +6,31 @@ dissolved minerals. How warm is that solution? How acidic is it? Has the
 water level dropped since yesterday?
 
 Seven sensor modules connect to an ESP32-S3 controller. You can watch their
-readings on a Windows or Linux computer and export them for a lab report.
+readings on Windows, Linux or Android and export them for a lab report.
 The controller uses the light sensor to switch the lamp on and off, even
-when your computer is disconnected.
+when Verdyra is disconnected.
+
+## Download Verdyra
+
+Choose the companion app for your device. The downloads include Python and the app libraries.
+
+| Platform | Latest stable download | Setup |
+| --- | --- | --- |
+| Windows 10 or 11 · x64 | [Verdyra for Windows (.exe)](https://github.com/Zer0-Dayy/Verdyra/releases/latest/download/Verdyra-windows-x64.exe) | [Run the executable](Companion%20App/Desktop%20App/Readme.md#install-and-run) |
+| Linux · x86-64 | [Verdyra for Linux (.tar.gz)](https://github.com/Zer0-Dayy/Verdyra/releases/latest/download/Verdyra-linux-x86_64.tar.gz) | [Extract and launch](Companion%20App/Desktop%20App/Readme.md#install-and-run) |
+| Android 7.1+ · API 25 | [Verdyra for Android (.apk)](https://github.com/Zer0-Dayy/Verdyra/releases/latest/download/Verdyra-android.apk) | [Install and grant Bluetooth access](Companion%20App/Android%20App/README.md) |
+
+[Release notes and previous versions](https://github.com/Zer0-Dayy/Verdyra/releases) ·
+[SHA-256 checksums](https://github.com/Zer0-Dayy/Verdyra/releases/latest/download/SHA256SUMS) ·
+[Build from source](Companion%20App/README.md#build-from-source)
 
 ## Quick start
 
-**You can try Verdyra without a board or a Bluetooth adapter.** On GitHub,
-choose **Code → Download ZIP** and extract the files, or clone the repository
-with Git.
-
-```sh
-git clone https://github.com/Zer0-Dayy/Verdyra.git
-cd Verdyra
-```
-
-Follow the [desktop app setup](BluetoothControlApp/Readme.md#install-and-run) and
-[connect to the simulator](BluetoothControlApp/Readme.md#walk-through-the-demo).
-The app window is called **Hydroponics Control**. Look for **Hydro-ESP1 (demo)**
-when you scan.
+**You can try Verdyra without a board or a Bluetooth adapter.** Open
+**Connection → Try demo → Scan for controllers** and choose **Connect**
+beside **Hydro-ESP1 (demo)**. On a phone, use the menu at the top left to
+change pages. [Follow the demo](Companion%20App/Desktop%20App/Readme.md#walk-through-the-demo)
+to explore alarms and export your first readings.
 
 For a first experiment, watch **Water temperature** and **Solution pH** on
 the dashboard. Under **Connection**, switch off **External 5 V present**.
@@ -40,8 +46,8 @@ the supply back on.
 2. [Build the firmware](Firmware/README.md#build-and-test) and
    [test one sensor](Firmware/README.md#bench-bring-up). Leave the grow lamp
    disconnected during the first tests. Automatic lamp control is enabled by default.
-3. [Connect to Hydro-ESP1](BluetoothControlApp/Readme.md#connect-to-a-controller),
-   check which sensors are responding, and [calibrate the probes](BluetoothControlApp/Readme.md#calibrate-a-probe).
+3. [Connect to Hydro-ESP1](Companion%20App/README.md#connect-a-controller),
+   check which sensors are responding, and [calibrate the probes](Companion%20App/Desktop%20App/Readme.md#calibrate-a-probe).
 4. [Try the printed parts together](3D%20Models/README.md) before fastening
    the board and routing the cables.
 
@@ -81,7 +87,7 @@ flowchart LR
     Sensors["Seven sensor modules"] --> ESP["ESP32-S3 controller"]
     ESP --> Safety["Local lamp control"]
     Safety --> Relay["Grow-lamp relay"]
-    ESP <-->|Bluetooth| App["Desktop app"]
+    ESP <-->|Bluetooth| App["Verdyra · Windows, Linux or Android"]
     App --> History["Local history"]
     ESP -->|Wi-Fi| Broker["Optional MQTT broker"]
 ```
@@ -89,12 +95,12 @@ flowchart LR
 The [firmware](Firmware/README.md#firmware-architecture) is the program that
 runs on the ESP32-S3. It keeps a copy of each sensor's latest reading along
 with its unit, age and health. The app gets updates over
-[Bluetooth Low Energy (BLE)](BluetoothControlApp/FirmwareContract.md)
+[Bluetooth Low Energy (BLE)](Companion%20App/FirmwareContract.md)
 and saves them in a local SQLite database. You can
-[export the history](BluetoothControlApp/Readme.md#review-and-export-history)
+[export the history](Companion%20App/Desktop%20App/Readme.md#review-and-export-history)
 as CSV for a spreadsheet or JSON for a program.
 
-Wi-Fi is optional. The controller can [send readings to an MQTT broker](BluetoothControlApp/Readme.md#publish-readings-to-mqtt),
+Wi-Fi is optional. The controller can [send readings to an MQTT broker](Companion%20App/Desktop%20App/Readme.md#publish-readings-to-mqtt),
 a server that passes messages to other programs. The Bluetooth link is open.
 Anyone in range can connect and send commands, and Wi-Fi passwords travel
 over it unencrypted. Use a trusted lab environment.
@@ -127,7 +133,7 @@ numbered drawing to plan where the cables will go.
 
 | What would you like to do? | Where to start |
 | --- | --- |
-| Run a demo or collect data | [Bluetooth desktop app](BluetoothControlApp/Readme.md) |
+| Run a demo or collect data | [Verdyra companion app](Companion%20App/README.md) |
 | Follow a reading through the code | [Firmware](Firmware/README.md) |
 | Read the schematic or build the board | [PCB design](PCB%20Design/README.md) |
 | Choose parts to print | [3D models](3D%20Models/README.md) |

@@ -18,6 +18,7 @@ fi
     --icon assets/AppIcon.png \
     --add-data "assets:assets" \
     --hidden-import BleLink DemoController OsBond dbus_fast.aio dbus_fast.service \
+    --pyinstaller-build-args=--runtime-hook=tools/linux_runtime.py \
     --bundle-id com.appveyor.flet \
     --product-name "Verdyra" \
     --product-version 0.13.0 \

@@ -1,8 +1,7 @@
 # Verdyra desktop app
 
 Use the desktop app to watch your reservoir, calibrate sensors and save
-readings for later. The window title is **Hydroponics Control** on both
-Windows and Linux.
+readings for later. For phones, see [Verdyra for Android](../Android%20App/README.md).
 
 If you're here for the first time, [try the demo](#walk-through-the-demo).
 The simulator runs on your computer, so you can experiment without an
@@ -15,8 +14,32 @@ ESP32-S3, Bluetooth adapter or Wi-Fi network. If you already have a board,
 
 ## Install and run
 
-You'll need **Python 3.11 or newer**. Start in the [project folder](../README.md#quick-start)
-that contains `BluetoothControlApp` and `Firmware`. Choose the commands for
+### Download a packaged app
+
+**Windows 10 or 11 (x64)** — Download [Verdyra-windows-x64.exe](https://github.com/Zer0-Dayy/Verdyra/releases/latest/download/Verdyra-windows-x64.exe)
+and run it. The executable has no Authenticode certificate, so SmartScreen
+may show an unknown publisher warning. [Check the download](../README.md#verify-a-download)
+before opening it.
+
+**Linux (x86-64)** — Download [Verdyra-linux-x86_64.tar.gz](https://github.com/Zer0-Dayy/Verdyra/releases/latest/download/Verdyra-linux-x86_64.tar.gz).
+Use a graphical desktop with [BlueZ and the runtime libraries](#linux).
+The release is built on Ubuntu 22.04. In your download folder run
+
+```sh
+tar -xzf Verdyra-linux-x86_64.tar.gz
+./Verdyra
+```
+
+On either platform, select **Connection → Try demo** for the simulator.
+To return to hardware, select **Disconnect** and then **Exit demo**.
+When upgrading from Hydroponics Control, close the old app before starting
+Verdyra. Both use the same local database and settings. Keep the database
+when removing the old executable.
+
+### Run from source
+
+You'll need **Python 3.11 or newer**. Start in the [project folder](../README.md#build-from-source)
+that contains `Companion App` and `Firmware`. Choose the commands for
 your operating system. They create a local Python environment (`.venv`),
 install the app's libraries there and launch the demo. The first launch
 may also download the Flet desktop viewer.
@@ -26,7 +49,7 @@ may also download the Flet desktop viewer.
 Open PowerShell on Windows 10 or 11.
 
 ```powershell
-cd BluetoothControlApp
+cd "Companion App/Desktop App"
 py -3 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r Requirements.txt
 .\.venv\Scripts\python.exe Main.py --demo
@@ -38,25 +61,25 @@ Use a graphical desktop session. On Ubuntu 24.04, install the desktop
 libraries and BlueZ, the Bluetooth software used for live connections.
 
 ```sh
-sudo apt install python3-venv bluez libgtk-3-0t64 libgstreamer1.0-0 \
+sudo apt install python3-venv bluez libgles2 libgtk-3-0t64 libgstreamer1.0-0 \
   libgstreamer-plugins-base1.0-0 libsecret-1-0
 ```
 
 Then run these commands from the project folder.
 
 ```sh
-cd BluetoothControlApp
+cd "Companion App/Desktop App"
 python3 -m venv .venv
 .venv/bin/python -m pip install -r Requirements.txt
 .venv/bin/python Main.py --demo
 ```
 
-For future sessions, open a terminal in `BluetoothControlApp` and repeat
+For future sessions, open a terminal in `Companion App/Desktop App` and repeat
 just the last line for your system. Leave off `--demo` to use a real board.
 
 ## Walk through the demo
 
-1. Open **Connection** and select **Scan for controllers**. Click **Connect**
+1. Open **Connection** and select **Try demo** if you launched without `--demo`. Select **Scan for controllers**. Click **Connect**
    next to **Hydro-ESP1 (demo)**. The app takes you to **Dashboard**.
 2. Watch **Water temperature** and **Solution pH** for a few seconds.
    Measurements arrive about every three seconds. The gas sensor may say
@@ -65,7 +88,7 @@ just the last line for your system. Leave off `--demo` to use a real board.
    **External 5 V present**. Return to **Dashboard** and wait for the next
    update. The pH, nutrient strength (TDS) and water distance cards should
    say **Unpowered**. Water temperature still updates because its sensor
-   uses the [3.3 V supply](../README.md#measurements-and-power).
+   uses the [3.3 V supply](../../README.md#measurements-and-power).
 4. Restore **External 5 V present** and wait for the readings to return.
    [Export a CSV](#review-and-export-history) with **Export usable values only**
    unchecked. Look for `ph` rows with `UNPOWERED` in the `health` column.
@@ -81,12 +104,12 @@ the lamp stays off until you press **Reset** on the dashboard. This is a
 
 You can also toggle **Controller in Bluetooth range** to try a disconnect
 and reconnect. The demo shows full power transitions and an example alarm.
-Both are disabled in the [default board firmware](../Firmware/README.md#power-and-safety-policy).
+Both are disabled in the [default board firmware](../../Firmware/README.md#power-and-safety-policy).
 
 ## Connect to a controller
 
 The app talks to the ESP32-S3 over Bluetooth Low Energy (BLE). You need a
-BLE adapter and a board running the [full firmware](../Firmware/README.md#bench-bring-up).
+BLE adapter and a board running the [full firmware](../../Firmware/README.md#bench-bring-up).
 Wi-Fi is optional.
 
 > **Before connecting**, choose a trusted lab environment. Firmware 0.11.0
@@ -106,7 +129,7 @@ Wi-Fi is optional.
 4. [Calibrate pH, TDS and light](#calibrate-a-probe) before using their
    readings to make decisions about your plants.
 
-Only one computer can connect at a time. Choose **Disconnect** before
+Only one device can connect at a time. Choose **Disconnect** before
 another student takes over.
 
 ## Calibrate a probe
@@ -189,24 +212,24 @@ The **Server (MQTT)** controls require firmware 0.12.0 or later.
    board sends one message per usable measurement. With the example name,
    pH readings go to `incoming/data/bench_1/ph`.
 4. Choose **Stop publishing** to remove the broker settings and keep the
-   Wi-Fi settings. The desktop app continues recording over Bluetooth.
+   Wi-Fi settings. Verdyra continues recording over Bluetooth.
 
-See the [message format and topic rules](FirmwareContract.md#mqtt-publishing)
+See the [message format and topic rules](../FirmwareContract.md#mqtt-publishing)
 when you connect another program.
 
 ## Troubleshooting
 
 | What you see | What to try |
 | --- | --- |
-| Scan finds no controller | Check Bluetooth, move closer and disconnect other computers. Confirm that the full firmware is advertising. Run `tools/ble_scan.py` with the app's Python environment to check the adapter. |
+| Scan finds no controller | Check Bluetooth, move closer and disconnect other computers and phones. Confirm that the full firmware is advertising. Run `tools/ble_scan.py` with the app's Python environment to check the adapter. |
 | A pairing or authentication request | Check the firmware version. Use 0.11.0 or later for the open BLE connection. |
 | Repeated reconnects or stale status | Move the devices closer and add `--log link.log` to the launch command to record connection decisions. |
-| External 5 V is lost | Check the supply and power mode before trusting pH, TDS or distance. The [default firmware](../Firmware/README.md#power-and-safety-policy) keeps sampling during an outage. |
+| External 5 V is lost | Check the supply and power mode before trusting pH, TDS or distance. The [default firmware](../../Firmware/README.md#power-and-safety-policy) keeps sampling during an outage. |
 | TDS calibration is blocked | Enable the DS18B20 and wait for a fresh water temperature reading with both probes in the reference solution. |
 
 ## Develop and test
 
-Run the commands for your system from `BluetoothControlApp` after installation.
+Run the commands for your system from `Companion App/Desktop App` after installation.
 They install the development tools, run the tests and start a browser preview
 at `http://localhost:8551`. Use the desktop window for the file export dialog.
 
@@ -235,24 +258,24 @@ requires a board.
 | Follow a simulated reading | [DemoController.py](DemoController.py) and [Session.py](Session.py) |
 | Find the dashboard and navigation | [DashboardPage.py](DashboardPage.py) and [Main.py](Main.py) (Flet) |
 | Trace a live Bluetooth connection | [BleLink.py](BleLink.py) (Bleak) and [OsBond.py](OsBond.py) |
-| Decode the controller's messages | [BLE contract v2](FirmwareContract.md), [Protocol.py](Protocol.py) and [Catalog.py](Catalog.py) |
+| Decode the controller's messages | [BLE contract v2](../FirmwareContract.md), [Protocol.py](Protocol.py) and [Catalog.py](Catalog.py) |
 | See how the app saves and exports readings | [Store.py](Store.py) and [Export.py](Export.py) |
 | Regenerate the app icons with Pillow | [assets](assets/) and [make_icon.py](tools/make_icon.py) |
 
 ## Package the app
 
 To share a standalone build, run the script for the target operating system
-from `BluetoothControlApp`. It installs `Requirements-build.txt` and bundles
+from `Companion App/Desktop App`. It installs `Requirements-build.txt` and bundles
 the app with PyInstaller.
 
 | Platform | Build command | Output |
 | --- | --- | --- |
-| Linux | `./build_linux.sh` | `dist/HydroponicsControl` |
-| Windows | `powershell -ExecutionPolicy Bypass -File .\build_windows.ps1` | `dist\HydroponicsControl.exe` |
+| Linux | `./build_linux.sh` | `dist/Verdyra` |
+| Windows | `powershell -ExecutionPolicy Bypass -File .\build_windows.ps1` | `dist\Verdyra.exe` |
 
 Start the executable with `--demo` to check it. The Linux script uses
 `.venv-linux`. Run `./build_linux.sh --install` to add the executable and
 a menu launcher for your account. Build on the oldest Linux distribution
 you plan to support for compatibility with its version of glibc.
 
-[Back to Verdyra](../README.md)
+[Back to Verdyra](../../README.md)

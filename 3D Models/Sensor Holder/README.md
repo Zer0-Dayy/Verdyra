@@ -74,5 +74,5 @@ Keep the electronics unpowered for this check.
    side, check for a trapped cable. Make sure you can still remove the plug.
 
 [Sensor measurements and power](../../README.md#measurements-and-power) ·
-[Probe calibration](../../BluetoothControlApp/Readme.md#calibrate-a-probe) ·
+[Probe calibration](../../Companion%20App/Desktop%20App/Readme.md#calibrate-a-probe) ·
 [All 3D models](../README.md)

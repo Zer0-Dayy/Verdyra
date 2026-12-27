@@ -11,13 +11,13 @@ The pin assignments and network settings here belong to the prototype.
 
 The earlier ESP32 sent readings to an EdgeX server and received relay
 commands over MQTT. In Verdyra, the ESP32-S3 controls the lamp directly.
-You can [connect a laptop over Bluetooth](../BluetoothControlApp/Readme.md#connect-to-a-controller)
-and optionally [publish readings over MQTT](../BluetoothControlApp/Readme.md#publish-readings-to-mqtt).
+You can [connect a computer or phone over Bluetooth](../Companion%20App/README.md#connect-a-controller)
+and optionally [publish readings over MQTT](../Companion%20App/Desktop%20App/Readme.md#publish-readings-to-mqtt).
 You can run the current app without setting up EdgeX.
 
 One useful comparison is the pH probe. The prototype could send a pH
 reading, but the team still needed to calibrate it. In the current app,
-you can [use two buffer solutions](../BluetoothControlApp/Readme.md#calibrate-a-probe)
+you can [use two buffer solutions](../Companion%20App/Desktop%20App/Readme.md#calibrate-a-probe)
 to match the probe voltage to known pH values and save the result on the
 controller.
 
