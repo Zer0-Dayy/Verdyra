@@ -1,5 +1,6 @@
 """SQLite history of BLE readings, alarm events and app settings."""
 
+import os
 import sqlite3
 import sys
 import time
@@ -7,6 +8,8 @@ from pathlib import Path
 
 
 def default_directory() -> Path:
+    if os.environ.get("FLET_APP_STORAGE_DATA") and (sys.platform == "android" or hasattr(sys, "getandroidapilevel")):
+        return Path(os.environ["FLET_APP_STORAGE_DATA"])
     from platformdirs import user_data_dir
     return Path(user_data_dir("HydroponicsControlApp", appauthor=False))
 

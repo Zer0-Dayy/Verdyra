@@ -22,9 +22,10 @@ log = logging.getLogger("session")
 
 
 class Session:
-    def __init__(self, store: Store, demo: bool, notify: Callable[[str], None] | None = None):
+    def __init__(self, store: Store, demo: bool, notify: Callable[[str], None] | None = None, radio=None):
         self.store = store
         self.demo = demo
+        self.radio = radio
         user_notify = notify or (lambda _message: None)
 
         def notify_and_log(message: str) -> None:
@@ -40,7 +41,7 @@ class Session:
         else:
             from BleLink import BleLink
             self.demo_controller = None
-            self.ble = BleLink(self._on_message, self._on_disconnect)
+            self.ble = BleLink(self._on_message, self._on_disconnect, radio)
         self.node: str | None = store.setting(GLOBAL, "last_node")
         self.state: dict | None = None
         self.state_at = 0.0
@@ -124,10 +125,9 @@ class Session:
             return demo_ble_targets(self.demo_controller)
         from BleLink import scan_ble
         try:
-            return await scan_ble()
+            return await (self.radio.scan() if self.radio else scan_ble())
         except Exception as error:
-            self.notify(f"Bluetooth scan failed: {error}")
-            return []
+            raise RuntimeError(f"Bluetooth scan failed: {error}") from error
 
     async def connect_ble(self, target: Target) -> None:
         await self.ble.connect(target)
@@ -154,6 +154,12 @@ class Session:
         self.readings.clear()
         self._clear_diagnostics()
         self._emit("link")
+
+    def resume(self, target: Target) -> None:
+        if not self.closed and not self.connected:
+            self.ble_target = target
+            self.want_ble = True
+            self._start_ble_reconnect()
 
     def _start_ble_reconnect(self) -> None:
         if not self.ble_reconnecting and not self.closed:
@@ -196,7 +202,7 @@ class Session:
             found = demo_ble_targets(self.demo_controller)
         else:
             from BleLink import scan_ble
-            found = await scan_ble(timeout=4.0)
+            found = await (self.radio.scan(4.0) if self.radio else scan_ble(timeout=4.0))
         return next((t for t in found if t.address == address), None)
 
     def _on_disconnect(self, _link, reason: str) -> None:

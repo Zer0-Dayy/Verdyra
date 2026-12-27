@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=70"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "verdyra-ble"
+version = "0.13.0"
+
+[tool.setuptools]
+packages = ["flutter"]
+
+[tool.setuptools.package-data]
+flutter = ["verdyra_ble/pubspec.yaml", "verdyra_ble/lib/*.dart"]

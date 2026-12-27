@@ -1,4 +1,4 @@
-"""Verdyra desktop app."""
+"""Verdyra companion for desktop and Android."""
 
 import argparse
 import asyncio
@@ -49,28 +49,31 @@ ERRORS = {
 def asset_path(name: str) -> str:
     """Absolute path of a bundled asset, from source or from a PyInstaller build."""
     base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
-    return os.path.join(base, "assets", name)
+    return os.path.join(os.environ.get("FLET_ASSETS_DIR") or os.path.join(base, "assets"), name)
 
 
 class ControlApp:
     def __init__(self, page: ft.Page, demo: bool):
         self.page = page
+        self.android = hasattr(sys, "getandroidapilevel") or sys.platform == "android"
+        self.radio = None
+        if self.android:
+            from AndroidBle import AndroidRadio
+            self.radio = AndroidRadio()
+            page.on_app_lifecycle_state_change = self._lifecycle
+        self.resume_target = None
+        self.lifecycle_lock = asyncio.Lock()
         self.store = Store()
-        self.session = Session(self.store, demo, self.notice)
-        self.session.subscribe(self._session_event)
-        self.pages = {"Dashboard": DashboardPage(self), "Metrics": MetricsPage(self), "Sensors": SensorsPage(self),
-                      "Calibration": CalibrationPage(self), "Connection": ConnectionPage(self),
-                      "Wi-Fi": WifiPage(self)}
-        self.current = "Connection" if not demo and self.session.node is None else "Dashboard"
+        self.compact = (page.width or (360 if self.android else 1024)) < 760
+        self._new_session(demo)
         self.theme_name = self.store.setting(GLOBAL, "theme", "system")
         self.closed = False
 
-        page.title = "Verdyra" + (" (demo)" if demo else "")
         Theme.apply_theme(page)
         page.theme_mode = THEMES.get(self.theme_name, ft.ThemeMode.SYSTEM)
         page.padding = 0
         window = getattr(page, "window", None)
-        if window is not None:
+        if window is not None and not self.android:
             window.min_width, window.min_height = 760, 560
             icon = asset_path("AppIcon.ico" if sys.platform == "win32" else "AppIcon.png")
             if os.path.exists(icon):
@@ -80,30 +83,83 @@ class ControlApp:
         self.status = ft.Row(spacing=8, wrap=True, run_spacing=6)
         self.theme_button = ft.IconButton(icon=THEME_ICONS.get(self.theme_name), tooltip="Theme: system / light / dark",
                                           on_click=self._cycle_theme)
-        top_bar = ft.Container(
-            content=ft.Row([
-                self._logo(),
-                ft.Column([ft.Text("Verdyra", size=17, weight=ft.FontWeight.BOLD, color=Theme.TEXT),
-                           Theme.caption("Demo simulator" if demo else "Local monitoring over Bluetooth", 11)],
-                          spacing=0),
-                ft.Container(self.status, expand=True, alignment=ft.Alignment.CENTER_RIGHT),
-                self.theme_button,
-            ], spacing=12, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-            padding=ft.Padding.symmetric(horizontal=18, vertical=10), bgcolor=ft.Colors.SURFACE_CONTAINER,
-        )
+        self.brand = ft.Text("Verdyra", size=18, weight=ft.FontWeight.BOLD, color=Theme.TEXT)
+        self.subtitle = Theme.caption("", 11)
+        self.menu = ft.PopupMenuButton(
+            icon=ft.Icons.MENU_ROUNDED, tooltip="Go to page",
+            items=[ft.PopupMenuItem(content=name, icon=icon,
+                                    on_click=lambda e, dest=name: self.navigate(dest))
+                   for name, icon, _ in PAGES])
         self.rail = ft.NavigationRail(
             selected_index=[p[0] for p in PAGES].index(self.current), label_type=ft.NavigationRailLabelType.ALL,
             min_width=88, group_alignment=-0.95, on_change=self._rail_changed, bgcolor=ft.Colors.SURFACE_CONTAINER,
             destinations=[ft.NavigationRailDestination(icon=icon, selected_icon=selected, label=name)
                           for name, icon, selected in PAGES])
         self.body = ft.Column(expand=True, scroll=ft.ScrollMode.AUTO)
-        page.add(ft.Column([
-            top_bar,
-            ft.Row([self.rail, ft.Container(self.body, expand=True, padding=ft.Padding.only(left=24, top=20, right=24, bottom=24))],
-                   expand=True, spacing=0, vertical_alignment=ft.CrossAxisAlignment.STRETCH),
-        ], expand=True, spacing=0))
+        self.shell = ft.Container(expand=True)
+        self._layout()
+        page.on_resize = self._resize
+        page.add(ft.SafeArea(self.shell, expand=True))
         self.rebuild()
         page.run_task(self._ticker)
+
+    def _new_session(self, demo):
+        self.session = Session(self.store, demo, self.notice, self.radio)
+        self.session.subscribe(self._session_event)
+        self.pages = {"Dashboard": DashboardPage(self), "Metrics": MetricsPage(self),
+                      "Sensors": SensorsPage(self), "Calibration": CalibrationPage(self),
+                      "Connection": ConnectionPage(self), "Wi-Fi": WifiPage(self)}
+        self.current = "Connection" if demo or self.session.node is None else "Dashboard"
+        self.page.title = "Verdyra" + (" (demo)" if demo else "")
+
+    async def switch_mode(self, _event):
+        async with self.lifecycle_lock:
+            if self.session.connected or self.session.ble_reconnecting:
+                self.notice("Disconnect the controller before changing mode.")
+                return
+            demo = not self.session.demo
+            self.resume_target = None
+            await self.session.close()
+            self._new_session(demo)
+            self.navigate("Connection")
+
+    async def _lifecycle(self, event):
+        async with self.lifecycle_lock:
+            if self.closed or self.session.demo:
+                return
+            if event.state == ft.AppLifecycleState.PAUSE and self.session.want_ble:
+                self.resume_target = self.session.ble_target
+                await self.session.disconnect()
+            elif event.state == ft.AppLifecycleState.RESUME and self.resume_target:
+                target, self.resume_target = self.resume_target, None
+                self.session.resume(target)
+
+    def _layout(self):
+        small = self.compact
+        title = ft.Column([self.brand, self.subtitle], spacing=0, expand=small)
+        self.status.wrap = not small
+        self.status.scroll = ft.ScrollMode.HIDDEN if small else None
+        header = [self.menu if small else self._logo(), title]
+        if not small:
+            header.append(ft.Container(self.status, expand=True, alignment=ft.Alignment.CENTER_RIGHT))
+        header.append(self.theme_button)
+        rows = [ft.Row(header, spacing=8)]
+        if small:
+            rows.append(self.status)
+        bar = ft.Container(ft.Column(rows, spacing=4, tight=True),
+                           padding=ft.Padding.symmetric(horizontal=10 if small else 18, vertical=6),
+                           bgcolor=ft.Colors.SURFACE_CONTAINER)
+        pane = ft.Container(self.body, expand=True, padding=12 if small else 22)
+        self.shell.content = ft.Column([bar, pane if small else ft.Row(
+            [self.rail, pane], expand=True, spacing=0, vertical_alignment=ft.CrossAxisAlignment.STRETCH)],
+            expand=True, spacing=0)
+
+    def _resize(self, event):
+        small = (self.page.width or 360) < 760
+        if small != self.compact:
+            self.compact = small
+            self._layout()
+            self.rebuild()
 
     @staticmethod
     def _logo() -> ft.Control:
@@ -117,9 +173,13 @@ class ControlApp:
         self.current = name
         self.rail.selected_index = [p[0] for p in PAGES].index(name)
         self.rebuild()
-        self.safe_update(self.rail)
+        if not self.compact:
+            self.safe_update(self.rail)
 
     def rebuild(self) -> None:
+        self.brand.value = self.page.title
+        self.subtitle.value = self.current if self.compact else (
+            "Demo simulator" if self.session.demo else "Local monitoring over Bluetooth")
         page = self.pages[self.current]
         page.root = None
         self.body.controls = [page.build()]
@@ -165,7 +225,7 @@ class ControlApp:
         if s.node:
             chips.append(Theme.chip(s.node, Theme.SEED, ft.Icons.MEMORY_ROUNDED))
         if s.connected:
-            chips.append(Theme.chip("Bluetooth", Theme.GOOD, ft.Icons.BLUETOOTH_CONNECTED_ROUNDED))
+            chips.append(Theme.chip("Demo" if s.demo else "Bluetooth", Theme.GOOD, ft.Icons.BLUETOOTH_CONNECTED_ROUNDED))
         elif s.ble_reconnecting:
             chips.append(Theme.chip("Reconnecting…", Theme.WARN, ft.Icons.SYNC_ROUNDED))
         else:
@@ -217,6 +277,7 @@ class ControlApp:
 
     async def _close(self, _event) -> None:
         self.closed = True
+        self.resume_target = None
         await self.session.close()
         self.store.close()
 

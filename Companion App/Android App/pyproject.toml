@@ -1,0 +1,32 @@
+[project]
+name = "verdyra"
+version = "0.13.0"
+requires-python = "==3.13.*"
+dependencies = ["flet==1.0.1", "verdyra-ble"]
+
+[tool.flet]
+org = "io.github.zer0dayy"
+product = "Verdyra"
+
+[tool.flet.app]
+path = "build/src"
+module = "Main"
+
+[tool.flet.dev_packages]
+verdyra-ble = "../../bridge"
+
+[tool.flet.android]
+min_sdk_version = 25
+
+[tool.flet.android.permission]
+"android.permission.BLUETOOTH" = { maxSdkVersion = 30 }
+"android.permission.BLUETOOTH_ADMIN" = { maxSdkVersion = 30 }
+"android.permission.ACCESS_FINE_LOCATION" = { maxSdkVersion = 30 }
+"android.permission.BLUETOOTH_SCAN" = { usesPermissionFlags = "neverForLocation" }
+"android.permission.BLUETOOTH_CONNECT" = true
+
+[tool.flet.android.feature]
+"android.hardware.bluetooth_le" = false
+
+[tool.flet.android.manifest_application]
+allowBackup = "false"

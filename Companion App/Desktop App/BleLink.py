@@ -4,9 +4,10 @@ import asyncio
 import logging
 import sys
 
-from bleak import BleakClient, BleakScanner
+if not hasattr(sys, "getandroidapilevel") and sys.platform != "android":
+    from bleak import BleakClient, BleakScanner
+    import OsBond
 
-import OsBond
 from Links import Link, Target
 from Protocol import (
     COMMAND_UUID, RESULT_UUID, SERVICE_UUID, STATE_UUID, TELEMETRY_UUID, Decoder, encode, request,
@@ -31,10 +32,11 @@ class BleLink(Link):
     kind = "ble"
     can_command = True
 
-    def __init__(self, on_message, on_disconnect):
+    def __init__(self, on_message, on_disconnect, radio=None):
         super().__init__(on_message, on_disconnect)
-        self.client: BleakClient | None = None
-        self.listening: BleakClient | None = None
+        self.radio = radio
+        self.client = None
+        self.listening = None
         self.decoders = {uuid: Decoder() for uuid in NOTIFY_UUIDS}
         self.state_notified = False
         self.pending: dict[str, asyncio.Future] = {}
@@ -42,14 +44,17 @@ class BleLink(Link):
 
     async def connect(self, target: Target) -> None:
         await self.disconnect()
-        device = target.device or target.address
-        if await OsBond.remove_stale_bond(device) and sys.platform.startswith("linux"):
-            # BlueZ dropped the device object with its pairing: find it again.
-            device = await BleakScanner.find_device_by_address(target.address, timeout=8.0)
-            if device is None:
-                raise ConnectionError("The controller is no longer in range. Scan again with the ESP nearby.")
-        client = BleakClient(device, pair=False, timeout=30, winrt={"use_cached_services": False},
-                             disconnected_callback=lambda c: self._disconnected(c))
+        if self.radio is not None:
+            client = self.radio.client(target.address, self._disconnected)
+        else:
+            device = target.device or target.address
+            if await OsBond.remove_stale_bond(device) and sys.platform.startswith("linux"):
+                # BlueZ dropped the device object with its pairing: find it again.
+                device = await BleakScanner.find_device_by_address(target.address, timeout=8.0)
+                if device is None:
+                    raise ConnectionError("The controller is no longer in range. Scan again with the ESP nearby.")
+            client = BleakClient(device, pair=False, timeout=30, winrt={"use_cached_services": False},
+                                 disconnected_callback=lambda c: self._disconnected(c))
         try:
             await client.connect()
             self._clear_decoders()
@@ -69,7 +74,7 @@ class BleLink(Link):
             if not self.state_notified and self.listening is client:
                 for message in Decoder().feed(initial):
                     self.on_message(self, message)
-        except Exception as error:
+        except (Exception, asyncio.CancelledError) as error:
             self.connected = False
             self.client = None
             self.listening = None

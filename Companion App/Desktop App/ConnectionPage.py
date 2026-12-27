@@ -30,8 +30,12 @@ class ConnectionPage:
                 Theme.title("Find a controller", 17),
                 Theme.caption("The app talks to the controller over Bluetooth only. Keep the ESP powered and "
                               "within range, scan, then choose Connect. No passkey or pairing is needed. "
-                              "The controller serves one computer at a time."),
-                ft.Row([self.scan_button, self.scan_ring], spacing=12),
+                              "The controller serves one device at a time."),
+                *([Theme.caption("Enable Bluetooth. For Android 7.1, enable Location and allow location "
+                                 "access to scan. On Android 12 or later allow Nearby devices. "
+                                 "Monitoring pauses while the app is in the background.")]
+                  if self.app.android and not s.demo else []),
+                ft.Row([self.scan_button, self.scan_ring], spacing=12, wrap=True),
                 self.results,
             ]),
         ]
@@ -76,8 +80,12 @@ class ConnectionPage:
         if s.connected or s.ble_reconnecting:
             actions.append(ft.OutlinedButton("Disconnect", icon=ft.Icons.LINK_OFF_ROUNDED,
                                              on_click=lambda e: self.app.run(self._disconnect)))
+        else:
+            actions.append(ft.OutlinedButton("Exit demo" if s.demo else "Try demo",
+                                             disabled=self.busy or self.scanning,
+                                             on_click=self.app.switch_mode))
         self.actions.controls = actions
-        self.scan_button.disabled = self.scanning or self.busy
+        self.scan_button.disabled = self.scanning or self.busy or s.connected or s.ble_reconnecting
         self.scan_ring.visible = self.scanning
         self._paint_results()
         return [self.root]
@@ -93,7 +101,7 @@ class ConnectionPage:
                     ft.Icon(ft.Icons.BLUETOOTH_ROUNDED, color=ft.Colors.PRIMARY),
                     ft.Column([ft.Text(target.label, weight=ft.FontWeight.W_600), Theme.caption(detail)],
                               spacing=2, expand=True),
-                    ft.FilledButton("Connect", disabled=self.busy,
+                    ft.FilledButton("Connect", disabled=self.busy or self.scanning or self.app.session.connected or self.app.session.ble_reconnecting,
                                     on_click=lambda e, t=target: self.app.run(self._connect, t)),
                 ], vertical_alignment=ft.CrossAxisAlignment.CENTER),
                 bgcolor=Theme.tint(Theme.NEUTRAL, 0.06), border_radius=12, padding=12,
@@ -109,7 +117,10 @@ class ConnectionPage:
             self.targets = await self.app.session.scan()
             if not self.targets:
                 self.app.notice("No controller found. Check that it is powered and close by, and that no other "
-                                "computer is connected to it (it serves one at a time).")
+                                "device is connected to it (it serves one at a time).")
+        except Exception as error:
+            self.targets = []
+            self.app.notice(str(error))
         finally:
             self.scanning = False
             self.app.refresh_page()
