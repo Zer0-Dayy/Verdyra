@@ -103,9 +103,9 @@ def empty_state(icon: str, heading: str, text: str, actions: list | None = None)
             ft.Icon(icon, size=44, color=ft.Colors.PRIMARY),
             title(heading, 20),
             ft.Text(text, color=MUTED, text_align=ft.TextAlign.CENTER, width=420),
-            ft.Row(actions or [], alignment=ft.MainAxisAlignment.CENTER, spacing=10),
+            ft.Row(actions or [], wrap=True, alignment=ft.MainAxisAlignment.CENTER, spacing=10),
         ], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=12, tight=True),
-        padding=40, alignment=ft.Alignment.CENTER,
+        padding=20, alignment=ft.Alignment.CENTER,
     )
 
 

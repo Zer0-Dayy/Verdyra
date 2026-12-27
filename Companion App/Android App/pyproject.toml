@@ -13,7 +13,7 @@ path = "build/src"
 module = "Main"
 
 [tool.flet.dev_packages]
-verdyra-ble = "../../bridge"
+verdyra-ble = "bridge"
 
 [tool.flet.android]
 min_sdk_version = 25

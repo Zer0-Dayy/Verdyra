@@ -2,6 +2,7 @@
 
 import asyncio
 import re
+import tempfile
 from datetime import datetime
 from pathlib import Path
 
@@ -40,7 +41,7 @@ class MetricsPage:
         self.custom_to = ft.TextField(label="To (local)", hint_text="blank = now", width=190, dense=True)
         self.custom_row = ft.Row([self.custom_from, self.custom_to,
                                   ft.OutlinedButton("Apply", on_click=lambda e: self.reload())],
-                                 visible=False, spacing=10)
+                                 visible=False, spacing=10, wrap=True)
         self.metric_chips = ft.Row(wrap=True, spacing=6, run_spacing=6)
         self.healthy_box = ft.Checkbox(label="Export usable values only", value=False, on_change=self._healthy_changed)
         self.table = ft.DataTable(columns=[ft.DataColumn(ft.Text(name), numeric=num) for name, num in (
@@ -64,16 +65,21 @@ class MetricsPage:
         if not nodes:
             self.root = Theme.empty_state(
                 ft.Icons.INSIGHTS_ROUNDED, "No recorded metrics yet",
-                "Connect over Bluetooth to record readings on this computer. Recording continues on every page.",
+                "Connect over Bluetooth to record readings on this device. Recording continues on every page.",
                 [ft.FilledButton("Connect a controller", icon=ft.Icons.SEARCH_ROUNDED,
                                  on_click=lambda e: self.app.navigate("Connection"))])
             return self.root
+        ranges = self.range_buttons
+        if self.app.compact:
+            ranges = ft.Dropdown(label="Time range", width=260, value=self.range,
+                                 options=[ft.DropdownOption(key=k, text=v) for k, v, _ in RANGES],
+                                 on_select=self._range_changed)
         self.root = ft.Column([
             ft.Row([Theme.title("Metrics"), Theme.caption(
-                "Recorded on this computer. Resolution about 3 s (the telemetry period); times shown in local time, "
+                "Recorded on this device. Resolution about 3 s (the telemetry period); times shown in local time, "
                 "exported in UTC.")], wrap=True, spacing=14, vertical_alignment=ft.CrossAxisAlignment.CENTER),
             Theme.card([
-                ft.Row([self.node_dropdown, self.range_buttons], wrap=True, spacing=14, run_spacing=10,
+                ft.Row([self.node_dropdown, ranges], wrap=True, spacing=14, run_spacing=10,
                        vertical_alignment=ft.CrossAxisAlignment.CENTER),
                 self.custom_row,
                 Theme.overline("Metrics"),
@@ -90,7 +96,7 @@ class MetricsPage:
                 self.export_status,
             ], spacing=12),
             Theme.card([ft.Row([Theme.title("Trend", 17), self.chart_select],
-                               alignment=ft.MainAxisAlignment.SPACE_BETWEEN), self.chart.control]),
+                               wrap=True, alignment=ft.MainAxisAlignment.SPACE_BETWEEN), self.chart.control]),
             Theme.card([Theme.title("Summary", 17), self.empty,
                         ft.Row([self.table], scroll=ft.ScrollMode.AUTO)]),
         ], spacing=16)
@@ -189,8 +195,11 @@ class MetricsPage:
         self.reload()
 
     def _range_changed(self, event) -> None:
-        selected = list(event.control.selected or [])
-        self.range = selected[0] if selected else "24h"
+        if event.control is self.range_buttons:
+            self.range = next(iter(event.control.selected or []), "24h")
+        else:
+            self.range = event.control.value
+            self.range_buttons.selected = [self.range]
         self.custom_row.visible = self.range == "custom"
         self.reload()
 
@@ -212,18 +221,12 @@ class MetricsPage:
             return
         if self.picker is None:
             self.picker = ft.FilePicker()
-            self.app.page.services.append(self.picker)
             self.app.page.update()
         stamp = datetime.now().strftime("%Y%m%d-%H%M")
         safe_node = re.sub(r"[^A-Za-z0-9_-]+", "-", node).strip("-") or "controller"
-        path = await self.picker.save_file(
-            dialog_title=f"Save metrics as {kind.upper()}", file_name=f"{safe_node}-metrics-{stamp}.{kind}",
-            allowed_extensions=[kind], file_type=ft.FilePickerFileType.CUSTOM)
-        if not path:
-            return
-        path = Path(path)
-        if path.suffix.lower() != f".{kind}":
-            path = path.with_suffix(f".{kind}")
+        filename = f"{safe_node}-metrics-{stamp}.{kind}"
+        options = dict(dialog_title=f"Save metrics as {kind.upper()}", file_name=filename,
+                       allowed_extensions=[kind], file_type=ft.FilePickerFileType.CUSTOM)
         since, until = window
         metrics = sorted(self.selected)
         store = self.app.session.store
@@ -232,13 +235,37 @@ class MetricsPage:
         state = self.app.session.state or {}
         fw = state.get("fw", "") if self.app.session.node == node else ""
         try:
-            count = await asyncio.to_thread(_export_job, store.path.parent, kind, path, node, metrics, since,
-                                            until, self.healthy_only, fw)
-            self.export_status.value = f"Saved {count:,} samples to {path}"
+            args = (node, metrics, since, until, self.healthy_only, fw)
+            if self.app.android or self.app.page.web:
+                # Android returns a document URI, not a writable filesystem path.
+                count, contents = await asyncio.to_thread(_export_bytes, store.path.parent, kind, args)
+                result = await self.picker.save_file(**options, src_bytes=contents)
+                if not result and not self.app.page.web:
+                    self.export_status.value = "Save cancelled."
+                    return
+                destination = filename
+            else:
+                result = await self.picker.save_file(**options)
+                if not result:
+                    self.export_status.value = "Save cancelled."
+                    return
+                destination = Path(result)
+                if destination.suffix.lower() != f".{kind}":
+                    destination = destination.with_suffix(f".{kind}")
+                count = await asyncio.to_thread(_export_job, store.path.parent, kind, destination, *args)
+            self.export_status.value = f"Saved {count:,} samples to {destination}"
             self.app.notice(f"Exported {count:,} samples.")
-        except OSError as error:
+        except Exception as error:
             self.export_status.value = f"Export failed: {error}"
-        self.app.safe_update(self.export_status)
+        finally:
+            self.app.safe_update(self.export_status)
+
+
+def _export_bytes(directory, kind, args):
+    with tempfile.TemporaryDirectory(dir=directory) as work:
+        path = Path(work) / f"metrics.{kind}"
+        count = _export_job(directory, kind, path, *args)
+        return count, path.read_bytes()
 
 
 def _export_job(directory, kind, path, node, metrics, since, until, healthy_only, fw) -> int:

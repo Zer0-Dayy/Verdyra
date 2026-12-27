@@ -60,7 +60,7 @@ class HardwarePanel:
             return ft.Text("—", size=13, weight=ft.FontWeight.W_600, color=Theme.TEXT)
 
         def labelled(label, text, line_bar):
-            return [ft.Row([Theme.caption(label), text], alignment=ft.MainAxisAlignment.SPACE_BETWEEN), line_bar]
+            return [ft.Row([Theme.caption(label), text], wrap=True, alignment=ft.MainAxisAlignment.SPACE_BETWEEN), line_bar]
         self.status = Theme.caption("")
         self.cpu_bars = [bar() for _ in CORE_ROLES]
         self.cpu_texts = [figure() for _ in CORE_ROLES]
@@ -183,10 +183,10 @@ class MetricCard:
                     ft.Text(info.label, size=14, weight=ft.FontWeight.W_600, color=Theme.TEXT, expand=True),
                     self.health], spacing=8),
             ft.Row([ft.Row([self.value, self.unit], spacing=6, tight=True,
-                           vertical_alignment=ft.CrossAxisAlignment.END, expand=True),
+                           vertical_alignment=ft.CrossAxisAlignment.END, wrap=True, expand=True),
                     self.spark.control], vertical_alignment=ft.CrossAxisAlignment.END),
             self.band,
-            ft.Row([self.band_label, self.updated], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
+            ft.Row([self.band_label, self.updated], wrap=True, alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
         ], width=300, padding=16, spacing=10)
 
     def paint(self, reading: dict | None, enabled: bool, age_s: float | None, spark: list) -> None:
@@ -260,7 +260,7 @@ class DashboardPage:
 
         def summary(icon, label, value, detail):
             return Theme.card([ft.Row([ft.Icon(icon, size=18, color=Theme.MUTED), Theme.overline(label)], spacing=6),
-                               value, detail], width=228, padding=16, spacing=6)
+                               value, detail], width=300 if self.app.compact else 228, padding=16, spacing=6)
 
         self.root = ft.Column([
             self.alarm_banner,

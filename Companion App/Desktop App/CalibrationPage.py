@@ -63,7 +63,7 @@ class SensorCalibration:
                        vertical_alignment=ft.CrossAxisAlignment.CENTER) for i in range(self.points)]
         self.control = Theme.card([
             ft.Row([ft.Icon(self.guide["icon"], color=ft.Colors.PRIMARY),
-                    Theme.title(self.guide["title"], 17), ft.Container(expand=True), self.status],
+                    Theme.title(self.guide["title"], 17), self.status], wrap=True,
                    vertical_alignment=ft.CrossAxisAlignment.CENTER),
             ft.Row([self.live, self.fit], spacing=16, wrap=True),
             Theme.caption(self.guide["steps"]),
