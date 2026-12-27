@@ -1,4 +1,6 @@
 """Bluetooth LE transport for the Hydroponics GATT service."""
+from __future__ import annotations
+
 
 import asyncio
 import logging
