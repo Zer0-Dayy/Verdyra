@@ -1,5 +1,5 @@
 name: verdyra_ble
-version: 0.13.0
+version: 0.13.1
 publish_to: none
 environment:
   sdk: ^3.6.0
@@ -7,7 +7,15 @@ dependencies:
   flutter:
     sdk: flutter
   flet: 1.0.1
-  universal_ble: 3.1.0
+  universal_ble: 3.5.1
   # Flet 1.0.1's APK template forces jni 1.0.0. Later plugins require newer bindings.
   path_provider_android: 2.2.22
   shared_preferences_android: 2.4.28
+  permission_handler: 12.0.1
+  device_info_plus: ^12.4.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+# Keep the standalone Flutter tests consistent with the Android build.
+dependency_overrides:
+  dbus: 0.7.15

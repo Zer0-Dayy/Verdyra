@@ -12,6 +12,7 @@ class Target:
     address: str
     rssi: int | None = None
     device: object = field(default=None, repr=False)
+    name_only: bool = False
 
 
 class Link:

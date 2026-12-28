@@ -1,6 +1,6 @@
 [project]
 name = "verdyra"
-version = "0.13.0"
+version = "0.13.1"
 requires-python = "==3.13.*"
 dependencies = ["flet==1.0.1", "verdyra-ble"]
 
@@ -30,3 +30,8 @@ min_sdk_version = 25
 
 [tool.flet.android.manifest_application]
 allowBackup = "false"
+
+# Android never uses Linux D-Bus. Match Flet's file_picker dependency while
+# allowing universal_ble's Linux-only BlueZ dependency to resolve.
+[tool.flet.flutter.pubspec.dependency_overrides]
+dbus = "0.7.15"

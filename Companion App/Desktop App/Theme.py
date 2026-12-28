@@ -56,8 +56,10 @@ def tint(color: str, opacity: float = 0.14) -> str:
 
 
 def chip(label: str, color: str, icon: str | None = None, size: int = 12) -> ft.Container:
-    content = ft.Text(label, size=size, weight=ft.FontWeight.W_600, color=color, no_wrap=True)
+    content = ft.Text(label, size=size, weight=ft.FontWeight.W_600, color=color)
     if icon:
+        content.expand = True
+        content.expand_loose = True
         content = ft.Row([ft.Icon(icon, size=size + 3, color=color), content], spacing=4, tight=True)
     return ft.Container(content=content, bgcolor=tint(color), border_radius=20,
                         padding=ft.Padding.symmetric(horizontal=10, vertical=5))

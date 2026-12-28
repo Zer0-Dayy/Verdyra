@@ -13,6 +13,7 @@ class ConnectionPage:
         self.targets = []
         self.scanning = False
         self.busy = False
+        self.feedback = ""
         self.links = ft.Column(spacing=8)
         self.results = ft.Column(spacing=8)
         self.scan_button = ft.FilledButton("Scan for controllers", icon=ft.Icons.BLUETOOTH_SEARCHING_ROUNDED,
@@ -23,35 +24,39 @@ class ConnectionPage:
 
     def build(self) -> ft.Control:
         s = self.app.session
+        if s.demo:
+            help_text = "Scan to find the simulated controller. Exit demo to use Bluetooth."
+        elif self.app.android:
+            help_text = ("Turn on Bluetooth and keep the screen on. Android 7–11 also needs Location. "
+                         "On Android 12 or later, allow Nearby devices.")
+        else:
+            help_text = ("Power the ESP and keep it nearby. Disconnect any other client. "
+                         "No pairing or passkey is needed.")
+        self.finder = Theme.card([
+            Theme.title("Find a controller", 17),
+            Theme.caption(help_text, 13),
+            ft.Row([self.scan_button, self.scan_ring], spacing=10, wrap=True),
+            self.results,
+        ])
         sections = [
             Theme.title("Connection"),
-            Theme.card([Theme.title("Status", 17), self.links, self.actions]),
-            Theme.card([
-                Theme.title("Find a controller", 17),
-                Theme.caption("The app talks to the controller over Bluetooth only. Keep the ESP powered and "
-                              "within range, scan, then choose Connect. No passkey or pairing is needed. "
-                              "The controller serves one device at a time."),
-                *([Theme.caption("Enable Bluetooth. For Android 7.1, enable Location and allow location "
-                                 "access to scan. On Android 12 or later allow Nearby devices. "
-                                 "Monitoring pauses while the app is in the background.")]
-                  if self.app.android and not s.demo else []),
-                ft.Row([self.scan_button, self.scan_ring], spacing=12, wrap=True),
-                self.results,
-            ]),
+            Theme.card([self.links, self.actions]),
+            self.finder,
         ]
         if s.demo:
             c = s.demo_controller
+
+            def toggle(label, value, setter):
+                return ft.Row([ft.Text(label, expand=True, size=14),
+                               ft.Switch(value=value, tooltip=label,
+                                         on_change=lambda e: setter(bool(e.control.value)))])
+
             sections.append(Theme.card([
                 Theme.title("Demo controls", 17),
-                Theme.caption("Simulate failures to see reconnects, low-power mode and alarms."),
-                ft.Switch(label="Controller in Bluetooth range", value=c.ble_in_range,
-                          on_change=lambda e: c.set_ble_in_range(bool(e.control.value))),
-                ft.Switch(label="External 5 V present (off = low-power mode)", value=c.external_power,
-                          on_change=lambda e: c.set_external_power(bool(e.control.value))),
-                ft.Switch(label="Controller Wi-Fi outage", value=c.wifi_outage,
-                          on_change=lambda e: c.set_wifi_outage(bool(e.control.value))),
-                ft.Switch(label="Over-temperature (trips latching rule 0)", value=c.heat,
-                          on_change=lambda e: c.set_heat(bool(e.control.value))),
+                toggle("Controller in range", c.ble_in_range, c.set_ble_in_range),
+                toggle("External 5 V power", c.external_power, c.set_external_power),
+                toggle("Wi-Fi outage", c.wifi_outage, c.set_wifi_outage),
+                toggle("Overheating (alarm 0)", c.heat, c.set_heat),
             ]))
         self.root = ft.Column(sections, spacing=16)
         self.refresh("all")
@@ -61,7 +66,7 @@ class ConnectionPage:
         return False
 
     def refresh(self, kind: str) -> list:
-        if self.root is None:
+        if self.root is None or kind not in ("all", "link"):
             return []
         s = self.app.session
         if s.ble.connected:
@@ -72,8 +77,7 @@ class ConnectionPage:
             text, color = "Not connected", Theme.NEUTRAL
         self.links.controls = [
             ft.Row([ft.Icon(ft.Icons.BLUETOOTH_ROUNDED, color=color),
-                    ft.Text("Bluetooth", weight=ft.FontWeight.W_600, width=90),
-                    ft.Text(text, color=Theme.MUTED, expand=True)],
+                    ft.Text(text, weight=ft.FontWeight.W_600, expand=True)],
                    vertical_alignment=ft.CrossAxisAlignment.CENTER),
         ]
         actions = []
@@ -85,57 +89,74 @@ class ConnectionPage:
                                              disabled=self.busy or self.scanning,
                                              on_click=self.app.switch_mode))
         self.actions.controls = actions
+        self.finder.visible = not (s.connected or s.ble_reconnecting)
         self.scan_button.disabled = self.scanning or self.busy or s.connected or s.ble_reconnecting
         self.scan_ring.visible = self.scanning
         if s.connected:
+            self.feedback = ""
             self.targets = []
         self._paint_results()
         return [self.root]
 
     def _paint_results(self) -> None:
         rows = []
+        disabled = self.busy or self.scanning or self.app.session.connected or self.app.session.ble_reconnecting
+        if self.feedback:
+            rows.append(Theme.banner(self.feedback))
         for target in self.targets:
             detail = target.address
             if target.rssi is not None:
-                detail += f" · signal {target.rssi} dBm"
-            rows.append(ft.Container(
-                content=ft.Row([
-                    ft.Icon(ft.Icons.BLUETOOTH_ROUNDED, color=ft.Colors.PRIMARY),
-                    ft.Column([ft.Text(target.label, weight=ft.FontWeight.W_600), Theme.caption(detail)],
-                              spacing=2, expand=True),
-                    ft.FilledButton("Connect", disabled=self.busy or self.scanning or self.app.session.connected or self.app.session.ble_reconnecting,
-                                    on_click=lambda e, t=target: self.app.run(self._connect, t)),
-                ], vertical_alignment=ft.CrossAxisAlignment.CENTER),
-                bgcolor=Theme.tint(Theme.NEUTRAL, 0.06), border_radius=12, padding=12,
-            ))
-        if not rows and not self.scanning and not self.app.session.connected:
-            rows.append(Theme.caption("No controllers listed yet. Scan with the ESP powered and nearby."))
+                detail += f" · {target.rssi} dBm"
+            info = [ft.Text(target.label, weight=ft.FontWeight.W_600), Theme.caption(detail)]
+            if target.name_only:
+                info.append(Theme.caption("Name match only. Connect to check the service."))
+            connect = ft.FilledButton("Connect", disabled=disabled,
+                                      on_click=lambda e, t=target: self.app.run(self._connect, t))
+            if self.app.compact:
+                content = ft.Column([*info, connect], spacing=6)
+            else:
+                content = ft.Row([ft.Icon(ft.Icons.BLUETOOTH_ROUNDED, color=ft.Colors.PRIMARY),
+                                  ft.Column(info, spacing=2, expand=True), connect])
+            rows.append(ft.Container(content=content, bgcolor=Theme.tint(Theme.NEUTRAL, 0.06),
+                                     border_radius=12, padding=12))
         self.results.controls = rows
+        self.results.visible = bool(rows)
 
     async def _scan(self) -> None:
+        if self.scanning or self.busy or self.app.session.connected or self.app.session.ble_reconnecting:
+            return
         self.scanning = True
+        self.targets = []
+        self.feedback = ""
         self.app.refresh_page()
         try:
             self.targets = await self.app.session.scan()
             if not self.targets:
-                self.app.notice("No controller found. Check that it is powered and close by, and that no other "
-                                "device is connected to it (it serves one at a time).")
+                if self.app.session.demo:
+                    self.feedback = "Turn on Controller in range below, then scan again."
+                else:
+                    prefix = "Other BLE devices were detected. " if self.app.android else ""
+                    self.feedback = (prefix + "No Verdyra controller found. Check that the ESP is running "
+                                     "the full firmware and disconnect any other client.")
         except Exception as error:
-            self.targets = []
-            self.app.notice(str(error))
+            self.feedback = str(error)
         finally:
             self.scanning = False
             self.app.refresh_page()
 
     async def _connect(self, target) -> None:
+        if self.busy or self.scanning or self.app.session.connected or self.app.session.ble_reconnecting:
+            return
+        self.feedback = ""
         self.busy = True
         self.app.refresh_page()
         try:
             await self.app.session.connect_ble(target)
-            self.app.notice(f"Connected to {target.label} over Bluetooth.")
-            self.app.navigate("Dashboard")
+            if self.app.session.connected:
+                self.app.notice(f"Connected to {target.label} over Bluetooth.")
+                self.app.navigate("Dashboard")
         except Exception as error:
-            self.app.notice(self.app.explain(error, "Connection failed"))
+            self.feedback = self.app.explain(error, "Connection failed")
         finally:
             self.busy = False
             self.app.refresh_page()

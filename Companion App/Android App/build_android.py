@@ -26,5 +26,5 @@ def stage():
 
 if __name__ == "__main__":
     stage()
-    subprocess.run(["flet", "build", "apk", "--build-number", "1300", *sys.argv[1:]],
+    subprocess.run(["flet", "build", "apk", "--build-number", "1301", *sys.argv[1:]],
                    cwd=ROOT, check=True)

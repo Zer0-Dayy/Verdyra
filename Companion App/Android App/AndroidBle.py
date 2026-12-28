@@ -32,11 +32,18 @@ class AndroidRadio(ft.Service):
         if uuid in client.callbacks and not client.lost:
             client.callbacks[uuid](uuid, base64.b64decode(packet["value"]))
 
-    async def scan(self, timeout=6.0):
-        found = await self._invoke_method("scan", {"service": SERVICE_UUID, "ms": int(timeout * 1000)},
-                                          timeout=90)
-        return sorted([Target("ble", d.get("name") or "Verdyra controller", d["address"], d.get("rssi"))
-                       for d in found], key=lambda t: t.label.lower())
+    async def scan(self, timeout=9.0):
+        result = await self._invoke_method(
+            "scan", {"service": SERVICE_UUID, "ms": int(timeout * 1000)}, timeout=90)
+        if result.get("error"):
+            raise RuntimeError(result["error"])
+        if not result["heardAny"]:
+            raise RuntimeError(
+                "Android received no BLE advertisements. Keep the screen on, check Bluetooth "
+                "and scan permissions, then try again in 30 seconds.")
+        targets = [Target("ble", d.get("name") or "Verdyra controller", d["address"],
+                          d.get("rssi"), name_only=not d["advertised"]) for d in result["devices"]]
+        return sorted(targets, key=lambda t: (t.name_only, t.label.lower()))
 
     def client(self, address, disconnected):
         self.generation += 1
@@ -68,6 +75,9 @@ class AndroidClient:
 
     async def connect(self):
         self.characteristics = set(await self._call("connect"))
+        if not self.characteristics:
+            raise ConnectionError("This device does not expose the Verdyra Bluetooth service. "
+                                  "Check the controller firmware and scan again.")
 
     def get_characteristic(self, uuid):
         return uuid if uuid in self.characteristics else None

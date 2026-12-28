@@ -1,8 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flet/flet.dart';
 import 'package:universal_ble/universal_ble.dart';
+
+import 'discovery.dart';
 
 class Extension extends FletExtension {
   @override
@@ -26,40 +29,15 @@ class _Radio extends FletService {
     control.addInvokeMethodListener(_invoke);
   }
 
-  Future<List<Map<String, dynamic>>> _scan(String service, int ms) async {
+  Future<Map<String, dynamic>> _scan(String service, int ms) async {
     if (_scanning) throw StateError('A scan is already in progress.');
     _scanning = true;
     try {
-      if (!await UniversalBle.hasPermissions()) {
-        await UniversalBle.requestPermissions();
-      }
-      if (!await UniversalBle.hasPermissions()) {
-        throw StateError('Allow Bluetooth scanning in Android settings.');
-      }
-      final state = await UniversalBle.getBluetoothAvailabilityState();
-      if (state != AvailabilityState.poweredOn) {
-        throw StateError('Bluetooth is ${state.name}. Check Android settings.');
-      }
-      final devices = <String, Map<String, dynamic>>{};
-      final results = UniversalBle.scanStream.listen((device) {
-        if (device.services.contains(service)) {
-          devices[device.deviceId] = {
-            'address': device.deviceId,
-            'name': device.name,
-            'rssi': device.rssi,
-          };
-        }
-      });
-      try {
-        await UniversalBle.startScan(
-          scanFilter: ScanFilter(withServices: [service]),
-        );
-        await Future<void>.delayed(Duration(milliseconds: ms));
-      } finally {
-        await results.cancel();
-        await UniversalBle.stopScan();
-      }
-      return devices.values.toList();
+      final info = await DeviceInfoPlugin().androidInfo;
+      return await ControllerScan(service).run(
+        info.version.sdkInt,
+        Duration(milliseconds: ms),
+      );
     } finally {
       _scanning = false;
     }
@@ -122,7 +100,8 @@ class _Radio extends FletService {
     switch (method) {
       case 'subscribe':
         _listeners.add(
-          UniversalBle.characteristicValueStream(id, uuid).listen((bytes) {
+          UniversalBle.characteristicValueStream(id, uuid, serviceId: service)
+              .listen((bytes) {
             if (token == _generation) {
               control.triggerEvent(
                 'packet',

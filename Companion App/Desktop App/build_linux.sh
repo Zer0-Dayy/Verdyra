@@ -21,7 +21,7 @@ fi
     --pyinstaller-build-args=--runtime-hook=tools/linux_runtime.py \
     --bundle-id com.appveyor.flet \
     --product-name "Verdyra" \
-    --product-version 0.13.0 \
+    --product-version 0.13.1 \
     --distpath dist -y
 echo "Built dist/Verdyra"
 

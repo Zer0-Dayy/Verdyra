@@ -19,7 +19,7 @@ $hidden = @(
     --hidden-import $hidden `
     --product-name "Verdyra" `
     --file-description "Verdyra hydroponics monitor" `
-    --product-version 0.13.0 --file-version 0.13.0 `
+    --product-version 0.13.1 --file-version 0.13.1 `
     --distpath dist -y
 if (-not $?) { exit 1 }
 Write-Host "Built dist\Verdyra.exe"

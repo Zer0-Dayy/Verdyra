@@ -64,7 +64,7 @@ class ControlApp:
         self.resume_target = None
         self.lifecycle_lock = asyncio.Lock()
         self.store = Store()
-        self.compact = (page.width or (360 if self.android else 1024)) < 760
+        self.compact = self._compact_layout()
         self._new_session(demo)
         self.theme_name = self.store.setting(GLOBAL, "theme", "system")
         self.closed = False
@@ -81,6 +81,7 @@ class ControlApp:
         page.on_close = self._close
 
         self.status = ft.Row(spacing=8, wrap=True, run_spacing=6)
+        self.status_key = None
         self.theme_button = ft.IconButton(icon=THEME_ICONS.get(self.theme_name), tooltip="Theme: system / light / dark",
                                           on_click=self._cycle_theme)
         self.brand = ft.Text("Verdyra", size=18, weight=ft.FontWeight.BOLD, color=Theme.TEXT)
@@ -153,8 +154,12 @@ class ControlApp:
             [self.rail, pane], expand=True, spacing=0, vertical_alignment=ft.CrossAxisAlignment.STRETCH)],
             expand=True, spacing=0)
 
+    def _compact_layout(self):
+        width = self.page.width or (360 if self.android else 1024)
+        return width < 760 or (self.page.height or 600) < 540
+
     def _resize(self, event):
-        small = (self.page.width or 360) < 760
+        small = self._compact_layout()
         if small != self.compact:
             self.compact = small
             self._layout()
@@ -222,6 +227,12 @@ class ControlApp:
     def _paint_status(self) -> None:
         s = self.session
         state = s.state or {}
+        held = set(state["safety"]["latched"]) | set(state["safety"]["active"]) if state else set()
+        key = (self.compact, s.node, s.connected, s.demo, s.ble_reconnecting,
+               s.state_fresh, bool(state), s.power_mode, len(held))
+        if key == self.status_key:
+            return
+        self.status_key = key
         chips = []
         if s.node and not self.compact:
             chips.append(Theme.chip(s.node, Theme.SEED, ft.Icons.MEMORY_ROUNDED))
@@ -236,7 +247,6 @@ class ControlApp:
         if state:
             label, color, icon = Theme.power_style(s.power_mode)
             chips.append(Theme.chip(label, color, icon))
-            held = set(state["safety"]["latched"]) | set(state["safety"]["active"])
             if held:
                 chips.append(Theme.chip(f"{len(held)} alarm{'s' if len(held) > 1 else ''}", Theme.BAD,
                                         ft.Icons.WARNING_AMBER_ROUNDED))

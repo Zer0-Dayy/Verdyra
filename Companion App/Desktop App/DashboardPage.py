@@ -69,7 +69,7 @@ class HardwarePanel:
         self.nvs_text, self.nvs_bar = figure(), bar()
         self.app_partition = Theme.caption("")
         self.uptime = big()
-        self.reset_text = ft.Text("—", size=13, weight=ft.FontWeight.W_600, color=Theme.TEXT)
+        self.reset_text = ft.Text("—", size=13, weight=ft.FontWeight.W_600, color=Theme.TEXT, expand=True)
         self.reset_dot = ft.Icon(ft.Icons.CIRCLE, size=10, color=Theme.MUTED)
 
         cpu_rows = []
@@ -180,11 +180,12 @@ class MetricCard:
         self.control = Theme.card([
             ft.Row([ft.Icon(getattr(ft.Icons, info.icon, ft.Icons.SENSORS_ROUNDED), color=ft.Colors.PRIMARY,
                             size=20),
-                    ft.Text(info.label, size=14, weight=ft.FontWeight.W_600, color=Theme.TEXT, expand=True),
-                    self.health], spacing=8),
+                    ft.Text(info.label, size=14, weight=ft.FontWeight.W_600, color=Theme.TEXT),
+                    self.health], spacing=8, wrap=True, run_spacing=5),
             ft.Row([ft.Row([self.value, self.unit], spacing=6, tight=True,
-                           vertical_alignment=ft.CrossAxisAlignment.END, wrap=True, expand=True),
-                    self.spark.control], vertical_alignment=ft.CrossAxisAlignment.END),
+                           vertical_alignment=ft.CrossAxisAlignment.END, wrap=True),
+                    self.spark.control], vertical_alignment=ft.CrossAxisAlignment.END, wrap=True,
+                   alignment=ft.MainAxisAlignment.SPACE_BETWEEN, run_spacing=5),
             self.band,
             ft.Row([self.band_label, self.updated], wrap=True, alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
         ], width=300, padding=16, spacing=10)
@@ -282,14 +283,19 @@ class DashboardPage:
             overview.append(summary(ft.Icons.STORAGE_ROUNDED, "Recorded here",
                                     self.recorded_value, self.recorded_detail))
             summary_rows = [ft.Row(overview, wrap=True, spacing=12, run_spacing=12)]
+        cards = [card.control for card in self.cards.values()]
+        for card in cards:
+            card.width = None if self.app.compact else 300
+            card.col = {"xs": 12, "sm": 6}
+        readings = (ft.ResponsiveRow(cards, spacing=12, run_spacing=12) if self.app.compact
+                    else ft.Row(cards, wrap=True, spacing=12, run_spacing=12))
         self.root = ft.Column([
             self.alarm_banner,
             *summary_rows,
             ft.Row([Theme.title("Live readings"),
                     Theme.caption("Bands are indicative, not crop advice. Values update every 3 s.")],
                    wrap=True, spacing=14, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-            ft.Row([card.control for card in self.cards.values()], wrap=True, spacing=12, run_spacing=12,
-                   alignment=ft.MainAxisAlignment.CENTER if self.app.compact else ft.MainAxisAlignment.START),
+            readings,
             self.hardware.control,
         ], spacing=16)
         self.refresh("all")
