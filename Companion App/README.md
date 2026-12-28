@@ -6,7 +6,7 @@ Verdyra displays the controller's ten measurements and records them on the devic
 
 ## Try the demo
 
-Open **Connection → Try demo → Scan for controllers** and connect to **Hydro-ESP1 (demo)**. On a phone, open the menu in the upper left to change pages. Try switching off **External 5 V present** in the demo. Check how the pH reading changes on **Dashboard**, then open **Metrics** and export a CSV. The [walkthrough](Desktop%20App/Readme.md#walk-through-the-demo) explains what to expect.
+Open **Connection → Try demo → Scan for controllers** and connect to **Hydro-ESP1 (demo)**. On a phone, open the menu in the upper left to change pages. Try switching off **External 5 V power** in the demo. Check how the pH reading changes on **Dashboard**, then open **Metrics** and export a CSV. The [walkthrough](Desktop%20App/Readme.md#walk-through-the-demo) explains what to expect.
 
 To leave the simulator, open **Connection**, disconnect and select **Exit demo**. Simulated samples stay separate from hardware samples.
 

@@ -34,4 +34,4 @@ allowBackup = "false"
 # Android never uses Linux D-Bus. Match Flet's file_picker dependency while
 # allowing universal_ble's Linux-only BlueZ dependency to resolve.
 [tool.flet.flutter.pubspec.dependency_overrides]
-dbus = "0.7.15"
+dbus = "0.7.12"

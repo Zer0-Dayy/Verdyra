@@ -85,11 +85,11 @@ just the last line for your system. Leave off `--demo` to use a real board.
    Measurements arrive about every three seconds. The gas sensor may say
    **Warming up** for the first 15 seconds.
 3. Go back to **Connection**. Under **Demo controls**, switch off
-   **External 5 V present**. Return to **Dashboard** and wait for the next
+   **External 5 V power**. Return to **Dashboard** and wait for the next
    update. The pH, nutrient strength (TDS) and water distance cards should
    say **Unpowered**. Water temperature still updates because its sensor
    uses the [3.3 V supply](../../README.md#measurements-and-power).
-4. Restore **External 5 V present** and wait for the readings to return.
+4. Restore **External 5 V power** and wait for the readings to return.
    [Export a CSV](#review-and-export-history) with **Export usable values only**
    unchecked. Look for `ph` rows with `UNPOWERED` in the `health` column.
    A blank value means there was no measurement. A pH of zero would mean
@@ -97,12 +97,12 @@ just the last line for your system. Leave off `--demo` to use a real board.
 
 ### Why does the lamp stay off after the temperature drops?
 
-Turn on **Over-temperature** in **Demo controls**. Check the alarm and lamp
+Turn on **Overheating (alarm 0)** in **Demo controls**. Check the alarm and lamp
 on **Dashboard**, then turn the switch back off. Even after the air cools,
 the lamp stays off until you press **Reset** on the dashboard. This is a
 *latched alarm*. It remembers the problem until someone acknowledges it.
 
-You can also toggle **Controller in Bluetooth range** to try a disconnect
+You can also toggle **Controller in range** to try a disconnect
 and reconnect. The demo shows full power transitions and an example alarm.
 Both are disabled in the [default board firmware](../../Firmware/README.md#power-and-safety-policy).
 

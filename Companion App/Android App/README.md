@@ -17,11 +17,21 @@ The APK targets Android 7.1 (API 25) and newer. You can use the simulator withou
 - **Live connection** — Disconnect any other client, exit the demo, scan and [connect to Hydro-ESP1](../README.md#connect-a-controller). Leave the app in the foreground while collecting data. When Android pauses the app it releases the board, then attempts to reconnect when you return. Samples missed while disconnected cannot be recovered from the board.
 - **History** — Measurements and settings are in the app's private SQLite database. **Metrics** lets you filter, plot and export CSV or JSON through the Android file picker. Opening the picker can pause monitoring. Export important data before uninstalling or clearing app storage.
 
+### Scanning on Android 7.1 and LineageOS 14.1
+
+1. Install the signed update over v0.13.0 to keep your readings. Open **Connection** and exit the demo if it is active.
+2. Turn on Bluetooth and the system Location switch. In **Settings → Apps → Verdyra → Permissions**, allow **Location**. If LineageOS Privacy Guard is enabled for Verdyra, check that it permits location access.
+3. Disconnect the desktop app or any other client. Tap **Scan for controllers** once and keep the screen on for nine seconds. Look for **Hydro-ESP1**.
+
+The app matches the Verdyra service UUID even if Android hides the name. When only a name like **Hydro-ESP1** is available, the result is marked **Name match only**. Verdyra checks the service and all four characteristics on connection before sending commands. The firmware uses an open connection, so confirm the board address before sending settings.
+
 ## Troubleshooting
 
 | Symptom | What to check |
 | --- | --- |
-| No devices | Verify Bluetooth, scan permissions and system Location on Android 7.1. Disconnect the desktop app. Only full firmware advertises the expected service. |
+| Android received no BLE advertisements | Check the Location switch and permission on Android 7.1–11, keep the screen on and wait 30 seconds before retrying. Android limits frequent scans. |
+| Other BLE devices were detected | Check that the board runs the full firmware. Look for `ble: advertising as Hydro-ESP1` on the serial console. The board stops advertising while another device is connected. |
+| Device does not expose the Verdyra service | The name alone matched. Check the board address and firmware. Generic ESP32 sketches and individual sensor examples do not provide this service. |
 | Permission denied | Open Android Settings → Apps → Verdyra → Permissions, allow the required permission and scan again. |
 | Repeated disconnects | Bring the phone closer. Stop other BLE clients. The firmware disconnects a client that fails to subscribe to all three streams within 20 seconds. |
 | Cannot send commands | Wait for fresh State data. After a lost connection check the displayed result before repeating a change. |
@@ -39,9 +49,11 @@ python -m pip install flet==1.0.1 flet-cli==1.0.1
 python build_android.py
 ```
 
-The script stages the shared sources and icon under `build/src` and runs `flet build apk`. The APK is under `build/apk`. The default local signing key is for development. For transport and export tests, use the [desktop development environment](../Desktop%20App/Readme.md#develop-and-test) and run `python -m pytest tests "../Android App/tests"` from **Desktop App**. To check the Dart service, run `flutter pub get` and `dart analyze lib` in [bridge/flutter/verdyra_ble](bridge/flutter/verdyra_ble).
+The script stages the shared sources and icon under `build/src` and runs `flet build apk`. The APK is under `build/apk`. The default local signing key is for development. For transport and export tests, use the [desktop development environment](../Desktop%20App/Readme.md#develop-and-test) and run `python -m pytest tests "../Android App/tests"` from **Desktop App**. To check the Dart service, run `flutter pub get`, `dart analyze lib test` and `flutter test` in [bridge/flutter/verdyra_ble](bridge/flutter/verdyra_ble).
 
-[AndroidBle.py](AndroidBle.py) adapts the Flet service to the [shared Bluetooth client](../Desktop%20App/BleLink.py). The [Dart service](bridge/flutter/verdyra_ble/lib/verdyra_ble.dart) handles Android permissions, scanning, GATT and notifications through universal_ble. Protocol decoding, calibration, diagnostics, demo behavior and storage use the same Python code as the desktop app.
+[AndroidBle.py](AndroidBle.py) adapts the Flet service to the [shared Bluetooth client](../Desktop%20App/BleLink.py). The [Dart service](bridge/flutter/verdyra_ble/lib/verdyra_ble.dart) handles Android permissions, scanning, GATT and notifications through universal_ble. [Discovery](bridge/flutter/verdyra_ble/lib/discovery.dart) uses a bounded foreground scan for legacy BLE advertisements and merges matching packets by address. Keep universal_ble at 3.4.0 or newer for the [Android 7 scan callback fix](https://github.com/Navideck/universal_ble/issues/383). The D-Bus override resolves a Linux dependency conflict in the Android Flutter build. It has no effect on the desktop Bleak client.
+
+Protocol decoding, calibration, diagnostics, demo behavior and storage use the same Python code as the desktop app.
 
 ## Signing and updates
 
