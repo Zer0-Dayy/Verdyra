@@ -1,0 +1,34 @@
+name: Attach signed Android build for v0.14.0
+on:
+  push:
+    branches: [release-assets/android-v0.14.0]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  attach:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          run-id: 52745303044
+          github-token: ${{ github.token }}
+          name: android-build
+          path: original
+      - name: Restore signed package and verify certificate and checksums
+        run: |
+          echo 'fadafcc62cf9b06967b938c3bda02a6d6a8eaad6cbd9fb100f79a3ee1e3eef03  original/Verdyra-android.apk' | sha256sum -c -
+          zstd -d --long=28 --patch-from=original/Verdyra-android.apk delta.zst -o Verdyra-android.apk
+          sha256sum --check --ignore-missing SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --verbose --print-certs Verdyra-android.apk > cert
+          grep -i 'certificate SHA-256 digest: 7b6a23910108630b419385780858ad71f276669c5ac07b0148dd8f8d74fb77b7' cert
+      - name: Attach to draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh release view v0.14.0 --json isDraft --jq .isDraft)" = true
+          gh release upload v0.14.0 Verdyra-android.apk SHA256SUMS
