@@ -110,3 +110,21 @@ def test_old_values_age_into_stale_locally():
     assert live_health("ph", "UNCALIBRATED", stale_after_s("ph") + 0.1) == "STALE"
     assert live_health("ph", "FAULT", 600.0) == "FAULT"
     assert stale_after_s("air_temperature") < stale_after_s("tds")
+
+
+def test_upgrade_preserves_rows_but_only_lists_physical_controllers(tmp_path):
+    from Session import Session
+
+    store = Store(tmp_path)
+    legacy = "Hydro-ESP1 (demo)"
+    store.set_setting("*", "last_node", legacy)
+    store.set_setting("*", "last_demo_node", legacy)
+    store.record_samples(legacy, 1, 1, [sample("tds", 1, 500)], "ble")
+    assert Session(store).node is None
+    assert store.nodes() == []
+    store.set_setting("*", "last_node", "Hydro-ESP1")
+    store.record_samples("Hydro-ESP1", 1, 1, [sample("tds", 1, 700)], "ble")
+    assert Session(store).node == "Hydro-ESP1"
+    assert store.nodes() == ["Hydro-ESP1"]
+    assert store.count(legacy) == 1
+    store.close()

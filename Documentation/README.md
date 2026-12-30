@@ -30,8 +30,8 @@ Try following a water temperature reading from the DS18B20 sensor to the app.
    Compare it with `BOARD_PIN_ONE_WIRE` in the [firmware pin definitions](../Firmware/include/board_profile.h).
 3. Read the [DS18B20 driver](../Firmware/src/drivers/ds18b20.c), then find
    `water_temperature` in the [Bluetooth sensor table](../Companion%20App/FirmwareContract.md#sensors).
-4. Try the [Verdyra demo](../Companion%20App/README.md#try-the-demo)
-   to see how that reading appears when the external 5 V supply goes away.
+4. [Connect the controller](../Companion%20App/README.md#connect-a-controller)
+   and check **Water temperature** on the dashboard.
 
 ## Images
 

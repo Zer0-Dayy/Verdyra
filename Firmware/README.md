@@ -14,8 +14,7 @@ with 16 MB of flash storage and 8 MB of octal PSRAM (extra working memory).
 ## Build and test
 
 You can compile the firmware and run the logic tests on your computer
-before you have a board. To see the dashboard first, try the
-[desktop simulator](../Companion%20App/Desktop%20App/Readme.md#walk-through-the-demo).
+before you have a board.
 
 1. Install PlatformIO using the VS Code extension, or run
    `python -m pip install platformio` in an activated Python virtual

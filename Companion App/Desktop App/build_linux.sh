@@ -17,11 +17,11 @@ fi
     --name Verdyra \
     --icon assets/AppIcon.png \
     --add-data "assets:assets" \
-    --hidden-import BleLink DemoController OsBond dbus_fast.aio dbus_fast.service \
+    --hidden-import BleLink OsBond dbus_fast.aio dbus_fast.service \
     --pyinstaller-build-args=--runtime-hook=tools/linux_runtime.py \
     --bundle-id com.appveyor.flet \
     --product-name "Verdyra" \
-    --product-version 0.13.1 \
+    --product-version 0.14.0 \
     --distpath dist -y
 echo "Built dist/Verdyra"
 

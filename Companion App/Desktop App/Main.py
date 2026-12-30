@@ -53,7 +53,7 @@ def asset_path(name: str) -> str:
 
 
 class ControlApp:
-    def __init__(self, page: ft.Page, demo: bool):
+    def __init__(self, page: ft.Page):
         self.page = page
         self.android = hasattr(sys, "getandroidapilevel") or sys.platform == "android"
         self.radio = None
@@ -65,7 +65,7 @@ class ControlApp:
         self.lifecycle_lock = asyncio.Lock()
         self.store = Store()
         self.compact = self._compact_layout()
-        self._new_session(demo)
+        self._new_session()
         self.theme_name = self.store.setting(GLOBAL, "theme", "system")
         self.closed = False
 
@@ -104,29 +104,18 @@ class ControlApp:
         self.rebuild()
         page.run_task(self._ticker)
 
-    def _new_session(self, demo):
-        self.session = Session(self.store, demo, self.notice, self.radio)
+    def _new_session(self):
+        self.session = Session(self.store, self.notice, self.radio)
         self.session.subscribe(self._session_event)
         self.pages = {"Dashboard": DashboardPage(self), "Metrics": MetricsPage(self),
                       "Sensors": SensorsPage(self), "Calibration": CalibrationPage(self),
                       "Connection": ConnectionPage(self), "Wi-Fi": WifiPage(self)}
-        self.current = "Connection" if demo or self.session.node is None else "Dashboard"
-        self.page.title = "Verdyra" + (" (demo)" if demo else "")
-
-    async def switch_mode(self, _event):
-        async with self.lifecycle_lock:
-            if self.session.connected or self.session.ble_reconnecting:
-                self.notice("Disconnect the controller before changing mode.")
-                return
-            demo = not self.session.demo
-            self.resume_target = None
-            await self.session.close()
-            self._new_session(demo)
-            self.navigate("Connection")
+        self.current = "Connection" if self.session.node is None else "Dashboard"
+        self.page.title = "Verdyra"
 
     async def _lifecycle(self, event):
         async with self.lifecycle_lock:
-            if self.closed or self.session.demo:
+            if self.closed:
                 return
             if event.state == ft.AppLifecycleState.PAUSE and self.session.want_ble:
                 self.resume_target = self.session.ble_target
@@ -182,8 +171,7 @@ class ControlApp:
 
     def rebuild(self) -> None:
         self.brand.value = self.page.title
-        self.subtitle.value = self.current if self.compact else (
-            "Demo simulator" if self.session.demo else "Local monitoring over Bluetooth")
+        self.subtitle.value = self.current if self.compact else "Local monitoring over Bluetooth"
         page = self.pages[self.current]
         page.root = None
         self.body.controls = [page.build()]
@@ -228,7 +216,7 @@ class ControlApp:
         s = self.session
         state = s.state or {}
         held = set(state["safety"]["latched"]) | set(state["safety"]["active"]) if state else set()
-        key = (self.compact, s.node, s.connected, s.demo, s.ble_reconnecting,
+        key = (self.compact, s.node, s.connected, s.ble_reconnecting,
                s.state_fresh, bool(state), s.power_mode, len(held))
         if key == self.status_key:
             return
@@ -237,7 +225,7 @@ class ControlApp:
         if s.node and not self.compact:
             chips.append(Theme.chip(s.node, Theme.SEED, ft.Icons.MEMORY_ROUNDED))
         if s.connected:
-            chips.append(Theme.chip("Demo" if s.demo else "Bluetooth", Theme.GOOD, ft.Icons.BLUETOOTH_CONNECTED_ROUNDED))
+            chips.append(Theme.chip("Bluetooth", Theme.GOOD, ft.Icons.BLUETOOTH_CONNECTED_ROUNDED))
         elif s.ble_reconnecting:
             chips.append(Theme.chip("Reconnecting…", Theme.WARN, ft.Icons.SYNC_ROUNDED))
         else:
@@ -295,7 +283,6 @@ class ControlApp:
 
 def arguments():
     parser = argparse.ArgumentParser(add_help=False)
-    parser.add_argument("--demo", action="store_true")
     parser.add_argument("--web", type=int, metavar="PORT", help="serve in a browser instead of a window (dev)")
     parser.add_argument("--log", metavar="FILE", help="write link decisions (Bluetooth) to FILE")
     return parser.parse_known_args()[0]
@@ -310,7 +297,7 @@ def main(page: ft.Page):
         logger = logging.getLogger("session")
         logger.setLevel(logging.DEBUG)
         logger.addHandler(handler)
-    ControlApp(page, arguments().demo)
+    ControlApp(page)
 
 
 if __name__ == "__main__":

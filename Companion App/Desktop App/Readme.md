@@ -3,10 +3,8 @@
 Use the desktop app to watch your reservoir, calibrate sensors and save
 readings for later. For phones, see [Verdyra for Android](../Android%20App/README.md).
 
-If you're here for the first time, [try the demo](#walk-through-the-demo).
-The simulator runs on your computer, so you can experiment without an
-ESP32-S3, Bluetooth adapter or Wi-Fi network. If you already have a board,
-[connect to the controller](#connect-to-a-controller) after installation.
+After installation, [connect to your ESP32-S3 controller](#connect-to-a-controller)
+over Bluetooth Low Energy to start recording.
 
 [Install](#install-and-run) · [Calibrate](#calibrate-a-probe) ·
 [Export readings](#review-and-export-history) · [MQTT setup](#publish-readings-to-mqtt) ·
@@ -30,8 +28,6 @@ tar -xzf Verdyra-linux-x86_64.tar.gz
 ./Verdyra
 ```
 
-On either platform, select **Connection → Try demo** for the simulator.
-To return to hardware, select **Disconnect** and then **Exit demo**.
 When upgrading from Hydroponics Control, close the old app before starting
 Verdyra. Both use the same local database and settings. Keep the database
 when removing the old executable.
@@ -41,7 +37,7 @@ when removing the old executable.
 You'll need **Python 3.11 or newer**. Start in the [project folder](../README.md#build-from-source)
 that contains `Companion App` and `Firmware`. Choose the commands for
 your operating system. They create a local Python environment (`.venv`),
-install the app's libraries there and launch the demo. The first launch
+install the app's libraries there and launch Verdyra. The first launch
 may also download the Flet desktop viewer.
 
 ### Windows
@@ -52,7 +48,7 @@ Open PowerShell on Windows 10 or 11.
 cd "Companion App/Desktop App"
 py -3 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r Requirements.txt
-.\.venv\Scripts\python.exe Main.py --demo
+.\.venv\Scripts\python.exe Main.py
 ```
 
 ### Linux
@@ -71,40 +67,11 @@ Then run these commands from the project folder.
 cd "Companion App/Desktop App"
 python3 -m venv .venv
 .venv/bin/python -m pip install -r Requirements.txt
-.venv/bin/python Main.py --demo
+.venv/bin/python Main.py
 ```
 
 For future sessions, open a terminal in `Companion App/Desktop App` and repeat
-just the last line for your system. Leave off `--demo` to use a real board.
-
-## Walk through the demo
-
-1. Open **Connection** and select **Try demo** if you launched without `--demo`. Select **Scan for controllers**. Click **Connect**
-   next to **Hydro-ESP1 (demo)**. The app takes you to **Dashboard**.
-2. Watch **Water temperature** and **Solution pH** for a few seconds.
-   Measurements arrive about every three seconds. The gas sensor may say
-   **Warming up** for the first 15 seconds.
-3. Go back to **Connection**. Under **Demo controls**, switch off
-   **External 5 V power**. Return to **Dashboard** and wait for the next
-   update. The pH, nutrient strength (TDS) and water distance cards should
-   say **Unpowered**. Water temperature still updates because its sensor
-   uses the [3.3 V supply](../../README.md#measurements-and-power).
-4. Restore **External 5 V power** and wait for the readings to return.
-   [Export a CSV](#review-and-export-history) with **Export usable values only**
-   unchecked. Look for `ph` rows with `UNPOWERED` in the `health` column.
-   A blank value means there was no measurement. A pH of zero would mean
-   something very different.
-
-### Why does the lamp stay off after the temperature drops?
-
-Turn on **Overheating (alarm 0)** in **Demo controls**. Check the alarm and lamp
-on **Dashboard**, then turn the switch back off. Even after the air cools,
-the lamp stays off until you press **Reset** on the dashboard. This is a
-*latched alarm*. It remembers the problem until someone acknowledges it.
-
-You can also toggle **Controller in range** to try a disconnect
-and reconnect. The demo shows full power transitions and an example alarm.
-Both are disabled in the [default board firmware](../../Firmware/README.md#power-and-safety-policy).
+just the last line for your system.
 
 ## Connect to a controller
 
@@ -116,7 +83,7 @@ Wi-Fi is optional.
 > and later uses an open Bluetooth link. Anyone in range can connect, read
 > data or send commands. Wi-Fi passwords travel over this link unencrypted.
 
-1. Power the board and start the app without `--demo`. Open **Connection**,
+1. Power the board and start the app. Open **Connection**,
    select **Scan for controllers** and connect to **Hydro-ESP1**. No passkey
    is needed. The app clears old pairings left by earlier firmware.
 2. On **Dashboard**, check the power mode, the age of each reading and any
@@ -162,7 +129,7 @@ and the requirements of your particular plants to set operating limits.
 ## Review and export history
 
 The app records readings on every page while connected. Each controller
-has its own history, including **Hydro-ESP1 (demo)**.
+has its own history.
 
 1. Open **Metrics**. Select your controller, a time range and the measurements
    you want. **Custom** uses local times in `YYYY-MM-DD HH:MM` format.
@@ -192,8 +159,7 @@ If you used version 1, your older data stays in the `Readings` table.
 
 Use this optional feature if another program needs readings over Wi-Fi.
 An MQTT broker is a server that forwards messages to programs listening
-on a particular topic. You can practice in demo mode with made-up network
-details and no broker.
+on a particular topic.
 
 **Use a trusted test network.** The controller receives the Wi-Fi password
 over unencrypted BLE. Its MQTT connection also has no encryption or login.
@@ -238,7 +204,7 @@ at `http://localhost:8551`. Use the desktop window for the file export dialog.
 ```sh
 .venv/bin/python -m pip install -r Requirements-dev.txt
 .venv/bin/python -m pytest tests
-.venv/bin/python Main.py --demo --web 8551
+.venv/bin/python Main.py --web 8551
 ```
 
 **Windows**
@@ -246,16 +212,16 @@ at `http://localhost:8551`. Use the desktop window for the file export dialog.
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r Requirements-dev.txt
 .\.venv\Scripts\python.exe -m pytest tests
-.\.venv\Scripts\python.exe Main.py --demo --web 8551
+.\.venv\Scripts\python.exe Main.py --web 8551
 ```
 
-Tests cover message handling, simulated reconnects, power and alarm changes,
+Tests cover message handling, reconnects, power and alarm changes,
 calibration, duplicate readings and exports. Checking a real Bluetooth link
 requires a board.
 
 | To see how the app works | Open |
 | --- | --- |
-| Follow a simulated reading | [DemoController.py](DemoController.py) and [Session.py](Session.py) |
+| Follow a reading | [Session.py](Session.py) and [Store.py](Store.py) |
 | Find the dashboard and navigation | [DashboardPage.py](DashboardPage.py) and [Main.py](Main.py) (Flet) |
 | Trace a live Bluetooth connection | [BleLink.py](BleLink.py) (Bleak) and [OsBond.py](OsBond.py) |
 | Decode the controller's messages | [BLE contract v2](../FirmwareContract.md), [Protocol.py](Protocol.py) and [Catalog.py](Catalog.py) |
@@ -273,7 +239,7 @@ the app with PyInstaller.
 | Linux | `./build_linux.sh` | `dist/Verdyra` |
 | Windows | `powershell -ExecutionPolicy Bypass -File .\build_windows.ps1` | `dist\Verdyra.exe` |
 
-Start the executable with `--demo` to check it. The Linux script uses
+Start the executable and check that **Connection** opens and scans. The Linux script uses
 `.venv-linux`. Run `./build_linux.sh --install` to add the executable and
 a menu launcher for your account. Build on the oldest Linux distribution
 you plan to support for compatibility with its version of glibc.

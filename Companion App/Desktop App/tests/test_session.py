@@ -1,4 +1,4 @@
-"""Session behaviour against the demo controller (no hardware needed)."""
+"""Session behaviour against the test controller (no hardware needed)."""
 
 import asyncio
 from types import SimpleNamespace
@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 import Session as session_module
-from DemoController import demo_ble_targets
+from fake_controller import FakeController, FakeLink, ble_targets
 from Protocol import parse_state
 from Session import Session
 from Store import Store
@@ -28,8 +28,14 @@ async def wait_for(predicate, timeout=10.0):
 
 
 async def connected_session(tmp_path) -> Session:
-    s = Session(Store(tmp_path), demo=True)
-    await s.connect_ble(demo_ble_targets(s.demo_controller)[0])
+    controller = FakeController()
+
+    async def scan(timeout=6.0):
+        return ble_targets(controller)
+
+    s = Session(Store(tmp_path), radio=SimpleNamespace(scan=scan))
+    s.ble = FakeLink(controller, s._on_message, s._on_disconnect)
+    await s.connect_ble((await s.scan())[0])
     return s
 
 
@@ -70,8 +76,8 @@ def test_mqtt_publishing_over_controller_wifi(tmp_path):
         await s.set_wifi("Greenhouse", "longpassword")
         await wait_for(lambda: s.state["mqtt"]["state"] == "connected")
         sent = s.state["mqtt"]["sent"]
-        assert sent > 0 and s.demo_controller.state()["mqtt"]["sent"] == sent
-        s.demo_controller.set_wifi_outage(True)
+        assert sent > 0 and s.ble.controller.state()["mqtt"]["sent"] == sent
+        s.ble.controller.set_wifi_outage(True)
         assert s.state["mqtt"]["state"] == "waiting_wifi"
         await s.set_mqtt("192.168.1.10", 31883, "farm/a", "bench_1")
         assert s.state["mqtt"]["topic"] == "farm/a/bench_1"
@@ -118,21 +124,20 @@ def test_mqtt_card_waits_for_settings_and_preserves_edits():
 def test_ble_lost_then_reconnects(tmp_path):
     async def scenario():
         s = await connected_session(tmp_path)
-        s.demo_controller.set_ble_in_range(False)
+        s.ble.controller.set_ble_in_range(False)
         await wait_for(lambda: not s.ble.connected)
         assert not s.can_command
-        s.demo_controller.set_ble_in_range(True)
+        s.ble.controller.set_ble_in_range(True)
         await wait_for(lambda: s.ble.connected)
         await s.close()
     asyncio.run(scenario())
 
 
 def test_link_lost_during_reconnect_handshake_is_retried(tmp_path, monkeypatch):
-    from DemoController import DemoLink
 
     async def scenario():
         s = await connected_session(tmp_path)
-        original = DemoLink.send
+        original = FakeLink.send
         armed = {"once": True}
 
         async def send(self, operation, data):
@@ -142,7 +147,7 @@ def test_link_lost_during_reconnect_handshake_is_retried(tmp_path, monkeypatch):
                 raise ConnectionError("Bluetooth connection lost")
             return await original(self, operation, data)
 
-        monkeypatch.setattr(DemoLink, "send", send)
+        monkeypatch.setattr(FakeLink, "send", send)
         notices = []
         s.notify = notices.append
         s.ble.drop("Bluetooth connection lost")
@@ -156,13 +161,13 @@ def test_link_lost_during_reconnect_handshake_is_retried(tmp_path, monkeypatch):
 def test_disable_refused_while_alarm_latched(tmp_path):
     async def scenario():
         s = await connected_session(tmp_path)
-        s.demo_controller.set_heat(True)
+        s.ble.controller.set_heat(True)
         await wait_for(lambda: s.state and s.state["safety"]["latched"] == [0])
         with pytest.raises(RuntimeError, match="rule_latched"):
             await s.set_sensor_enabled("bme280", False)
         with pytest.raises(RuntimeError, match="rule_active"):
             await s.reset_latch(0)
-        s.demo_controller.set_heat(False)
+        s.ble.controller.set_heat(False)
         await wait_for(lambda: s.state["safety"]["active"] == [])
         await s.reset_latch(0)
         await wait_for(lambda: s.state["safety"]["latched"] == [])
@@ -211,19 +216,19 @@ def test_light_lux_calibration_changes_unit(tmp_path):
 def test_low_power_mode_round_trip(tmp_path):
     async def scenario():
         s = await connected_session(tmp_path)
-        s.demo_controller.set_external_power(False)
+        s.ble.controller.set_external_power(False)
         await wait_for(lambda: s.power_mode == "low_power")
         await wait_for(lambda: s.readings.get("ph", {}).get("health") == "UNPOWERED")
         with pytest.raises(RuntimeError, match="stale"):
             await s.cal_capture("ph")  # its 5 V rail is off
         assert s.can_command  # Bluetooth stays up in low power
-        s.demo_controller.set_external_power(True)
+        s.ble.controller.set_external_power(True)
         await wait_for(lambda: s.power_mode == "normal")
         await s.close()
     asyncio.run(scenario())
 
 
-def test_diagnostics_from_the_demo_and_reset_on_disconnect(tmp_path):
+def test_diagnostics_from_controller_and_reset_on_disconnect(tmp_path):
     async def scenario():
         s = await connected_session(tmp_path)
         assert s.diagnostics_due and s.diagnostics is None
@@ -241,13 +246,13 @@ def test_diagnostics_from_the_demo_and_reset_on_disconnect(tmp_path):
 def test_old_firmware_without_diagnostics(tmp_path):
     async def scenario():
         s = await connected_session(tmp_path)
-        original = s.demo_controller.command
+        original = s.ble.controller.command
 
         async def older(operation, data):
             if operation == "get_diagnostics":
                 raise RuntimeError("unknown_op")
             return await original(operation, data)
-        s.demo_controller.command = older
+        s.ble.controller.command = older
         await s.refresh_diagnostics()
         assert not s.diagnostics_supported and s.diagnostics is None and not s.diagnostics_due
         await s.close()

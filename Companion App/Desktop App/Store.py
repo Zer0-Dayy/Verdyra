@@ -18,6 +18,10 @@ def now_ms() -> int:
     return int(time.time() * 1000)
 
 
+# Keep historical synthetic rows on disk, separate from physical controllers.
+LEGACY_SAMPLE_NODE = "Hydro-ESP1 (demo)"
+
+
 class Store:
     def __init__(self, directory: Path | None = None):
         directory = directory or default_directory()
@@ -87,7 +91,8 @@ class Store:
         self.connection.commit()
 
     def nodes(self) -> list[str]:
-        return [row[0] for row in self.connection.execute("SELECT DISTINCT Node FROM Samples ORDER BY Node")]
+        return [row[0] for row in self.connection.execute(
+            "SELECT DISTINCT Node FROM Samples WHERE Node != ? ORDER BY Node", (LEGACY_SAMPLE_NODE,))]
 
     def count(self, node: str | None = None) -> int:
         if node is None:

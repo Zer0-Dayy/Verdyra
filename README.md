@@ -26,19 +26,12 @@ Choose the companion app for your device. The downloads include Python and the a
 
 ## Quick start
 
-**You can try Verdyra without a board or a Bluetooth adapter.** Open
-**Connection → Try demo → Scan for controllers** and choose **Connect**
-beside **Hydro-ESP1 (demo)**. On a phone, use the menu at the top left to
-change pages. [Follow the demo](Companion%20App/Desktop%20App/Readme.md#walk-through-the-demo)
-to explore alarms and export your first readings.
+If your board already runs the full firmware, turn on Bluetooth and open
+**Connection → Scan for controllers**. Connect to **Hydro-ESP1** in a trusted
+environment. Check **Dashboard** for fresh readings and open **Metrics** to
+[export your data](Companion%20App/Desktop%20App/Readme.md#review-and-export-history).
 
-For a first experiment, watch **Water temperature** and **Solution pH** on
-the dashboard. Under **Connection**, switch off **External 5 V present**.
-Why does the temperature keep updating while the pH disappears? Look for
-the two sensors in the [power table](#measurements-and-power), then switch
-the supply back on.
-
-### If you have the hardware
+### Set up a new board
 
 1. Find the connectors on the [Rev 2.0 board](PCB%20Design/README.md#connections-and-power)
    using the [port and LED map](PCB%20Design/Documentation/Port%20And%20LED%20Map.pdf).
@@ -76,9 +69,8 @@ With a backup battery fitted, the board is designed to keep the controller
 and the 3.3 V sensors running when external power fails. The relay and the
 three 5 V sensors lose power. On real hardware, treat those three readings
 as unavailable during an outage. The [default firmware](Firmware/README.md#power-and-safety-policy)
-reports the power change. The simulator also lets you try a full switch to
-low-power operation and an over-temperature alarm. Both features are
-disabled by default on the board.
+reports the power change. Low-power operation and the over-temperature
+alarm are disabled by default on the board.
 
 ## System architecture
 
@@ -133,7 +125,7 @@ numbered drawing to plan where the cables will go.
 
 | What would you like to do? | Where to start |
 | --- | --- |
-| Run a demo or collect data | [Verdyra companion app](Companion%20App/README.md) |
+| Collect and export data | [Verdyra companion app](Companion%20App/README.md) |
 | Follow a reading through the code | [Firmware](Firmware/README.md) |
 | Read the schematic or build the board | [PCB design](PCB%20Design/README.md) |
 | Choose parts to print | [3D models](3D%20Models/README.md) |

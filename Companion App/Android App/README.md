@@ -2,24 +2,24 @@
 
 [Download the signed APK](https://github.com/Zer0-Dayy/Verdyra/releases/latest/download/Verdyra-android.apk) · [All releases](https://github.com/Zer0-Dayy/Verdyra/releases) · [Shared app guide](../README.md)
 
-The APK targets Android 7.1 (API 25) and newer. You can use the simulator without a controller. A live connection requires Bluetooth Low Energy. Physical Bluetooth operation on the Android 7.1 test handset still needs verification.
+The APK targets Android 7.1 (API 25) and newer. A live connection requires Bluetooth Low Energy. Physical Bluetooth operation on the Android 7.1 test handset still needs verification.
 
 ## Install
 
 1. Download the APK from the project release and [verify the file](../README.md#verify-a-download).
 2. On **Android 7.1**, temporarily enable **Settings → Security → Unknown sources**. Open the APK from Downloads, install it and turn **Unknown sources** off again. On **Android 8 or newer**, grant the browser or file manager permission to install unknown apps when prompted, then revoke that permission after installation.
-3. Launch **Verdyra**. Use the upper-left menu for navigation on a narrow screen. Choose **Connection → Try demo** to [test without a board](../README.md#try-the-demo).
+3. Launch **Verdyra**. Use the upper-left menu for navigation on a narrow screen. Open **Connection** to [scan for your controller](../README.md#connect-a-controller).
 
 ## Bluetooth and recording
 
 - **Android 7.1–11** — Turn on Bluetooth and system Location. Allow location access when scanning. These Android versions use that permission for BLE discovery. Verdyra does not request GPS coordinates.
 - **Android 12 and later** — Grant **Nearby devices** for Bluetooth scanning and connection.
-- **Live connection** — Disconnect any other client, exit the demo, scan and [connect to Hydro-ESP1](../README.md#connect-a-controller). Leave the app in the foreground while collecting data. When Android pauses the app it releases the board, then attempts to reconnect when you return. Samples missed while disconnected cannot be recovered from the board.
+- **Live connection** — Disconnect any other client, scan and [connect to Hydro-ESP1](../README.md#connect-a-controller). Leave the app in the foreground while collecting data. When Android pauses the app it releases the board, then attempts to reconnect when you return. Samples missed while disconnected cannot be recovered from the board.
 - **History** — Measurements and settings are in the app's private SQLite database. **Metrics** lets you filter, plot and export CSV or JSON through the Android file picker. Opening the picker can pause monitoring. Export important data before uninstalling or clearing app storage.
 
 ### Scanning on Android 7.1 and LineageOS 14.1
 
-1. Install the signed update over v0.13.0 to keep your readings. Open **Connection** and exit the demo if it is active.
+1. Install the signed update over your existing installation to keep your readings. Open **Connection**.
 2. Turn on Bluetooth and the system Location switch. In **Settings → Apps → Verdyra → Permissions**, allow **Location**. If LineageOS Privacy Guard is enabled for Verdyra, check that it permits location access.
 3. Disconnect the desktop app or any other client. Tap **Scan for controllers** once and keep the screen on for nine seconds. Look for **Hydro-ESP1**.
 
@@ -53,7 +53,7 @@ The script stages the shared sources and icon under `build/src` and runs `flet b
 
 [AndroidBle.py](AndroidBle.py) adapts the Flet service to the [shared Bluetooth client](../Desktop%20App/BleLink.py). The [Dart service](bridge/flutter/verdyra_ble/lib/verdyra_ble.dart) handles Android permissions, scanning, GATT and notifications through universal_ble. [Discovery](bridge/flutter/verdyra_ble/lib/discovery.dart) uses a bounded foreground scan for legacy BLE advertisements and merges matching packets by address. Keep universal_ble at 3.4.0 or newer for the [Android 7 scan callback fix](https://github.com/Navideck/universal_ble/issues/383). The D-Bus override resolves a Linux dependency conflict in the Android Flutter build. It has no effect on the desktop Bleak client.
 
-Protocol decoding, calibration, diagnostics, demo behavior and storage use the same Python code as the desktop app.
+Protocol decoding, calibration, diagnostics and storage use the same Python code as the desktop app.
 
 ## Signing and updates
 
@@ -74,6 +74,6 @@ Compare the signer fingerprint and verify the APK installs over the previous ver
 
 ## Android 7.1 hardware check
 
-Install the release APK. Try the demo and both exports, deny and re-grant scan access, then connect to the full 0.12.0 firmware with the lamp disconnected. Check a ten-minute stream, toggle Bluetooth and reconnect three times. Check screen lock and resume, switch pages and verify that the desktop can reconnect after disconnection. Use disposable Wi-Fi credentials on a trusted test network. The firmware sends credentials unencrypted over BLE.
+Install the release APK. Deny and re-grant scan access, then connect to the full 0.12.0 firmware with the lamp disconnected. Check a ten-minute stream, export CSV and JSON from **Metrics**, toggle Bluetooth and reconnect three times. Check screen lock and resume, switch pages and verify that the desktop can reconnect after disconnection. Use disposable Wi-Fi credentials on a trusted test network. The firmware sends credentials unencrypted over BLE.
 
 [Back to Verdyra](../../README.md)

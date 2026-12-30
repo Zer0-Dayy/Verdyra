@@ -313,7 +313,7 @@ class DashboardPage:
             return []
         state = s.state or {}
         safety = state.get("safety", {})
-        self.link_value.value = ("Demo" if s.demo else "Bluetooth") if s.connected else "Offline"
+        self.link_value.value = "Bluetooth" if s.connected else "Offline"
         if s.connected:
             self.link_detail.value = ("No telemetry: readings are not updating" if not s.telemetry_fresh
                                       else "Commands available" if s.can_command else "State stale")

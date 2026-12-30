@@ -9,7 +9,7 @@ from Catalog import SENSORS, SensorInfo, sensor_parse
 from Links import Target
 from Protocol import (CALIBRATABLE, MQTT_DEFAULT_PORT, MQTT_DEFAULT_PREFIX, parse_calibration,
                       parse_diagnostics, parse_event, parse_state, parse_telemetry, validate_mqtt)
-from Store import Store
+from Store import LEGACY_SAMPLE_NODE, Store
 
 STATE_STALE_S = 15
 TELEMETRY_STALE_S = 10
@@ -22,9 +22,8 @@ log = logging.getLogger("session")
 
 
 class Session:
-    def __init__(self, store: Store, demo: bool, notify: Callable[[str], None] | None = None, radio=None):
+    def __init__(self, store: Store, notify: Callable[[str], None] | None = None, radio=None):
         self.store = store
-        self.demo = demo
         self.radio = radio
         user_notify = notify or (lambda _message: None)
 
@@ -34,16 +33,10 @@ class Session:
 
         self.notify = notify_and_log
         self.listeners: list[Callable[[str], None]] = []
-        if demo:
-            from DemoController import DemoController, DemoLink
-            self.demo_controller = DemoController()
-            self.ble = DemoLink(self.demo_controller, self._on_message, self._on_disconnect)
-        else:
-            from BleLink import BleLink
-            self.demo_controller = None
-            self.ble = BleLink(self._on_message, self._on_disconnect, radio)
-        self.node: str | None = store.setting(GLOBAL, "last_demo_node" if demo else "last_node")
-        if not demo and self.node == "Hydro-ESP1 (demo)":
+        from BleLink import BleLink
+        self.ble = BleLink(self._on_message, self._on_disconnect, radio)
+        self.node: str | None = store.setting(GLOBAL, "last_node")
+        if self.node == LEGACY_SAMPLE_NODE:
             self.node = None
         self.state: dict | None = None
         self.state_at = 0.0
@@ -121,10 +114,6 @@ class Session:
         return task
 
     async def scan(self) -> list[Target]:
-        if self.demo:
-            from DemoController import demo_ble_targets
-            await asyncio.sleep(0.6)
-            return demo_ble_targets(self.demo_controller)
         from BleLink import scan_ble
         try:
             return await (self.radio.scan() if self.radio else scan_ble())
@@ -198,13 +187,8 @@ class Session:
             self._emit("link")
 
     async def _rescan_ble(self, address: str) -> Target | None:
-        if self.demo:
-            from DemoController import demo_ble_targets
-            await asyncio.sleep(0.3)
-            found = demo_ble_targets(self.demo_controller)
-        else:
-            from BleLink import scan_ble
-            found = await (self.radio.scan(4.0) if self.radio else scan_ble(timeout=4.0))
+        from BleLink import scan_ble
+        found = await (self.radio.scan(4.0) if self.radio else scan_ble(timeout=4.0))
         return next((t for t in found if t.address == address), None)
 
     def _on_disconnect(self, _link, reason: str) -> None:
@@ -235,7 +219,7 @@ class Session:
         previous = self.state
         if state["node"] != self.node:
             self.node = state["node"]
-            self.store.set_setting(GLOBAL, "last_demo_node" if self.demo else "last_node", self.node)
+            self.store.set_setting(GLOBAL, "last_node", self.node)
             self.readings.clear()
         if previous and previous["boot"] != state["boot"]:
             self.readings.clear()

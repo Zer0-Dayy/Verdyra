@@ -1,4 +1,4 @@
-"""Shared interface for Bluetooth and simulated links."""
+"""Shared interface for Bluetooth links."""
 
 from dataclasses import dataclass, field
 from typing import Callable

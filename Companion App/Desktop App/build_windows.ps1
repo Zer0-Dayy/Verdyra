@@ -8,7 +8,7 @@ if (-not (Test-Path ".venv\Scripts\python.exe")) {
 if (-not $?) { exit 1 }
 
 $hidden = @(
-    "BleLink", "DemoController", "OsBond",
+    "BleLink", "OsBond",
     "winrt.windows.devices.bluetooth", "winrt.windows.devices.enumeration", "winrt.windows.foundation"
 )
 
@@ -19,7 +19,7 @@ $hidden = @(
     --hidden-import $hidden `
     --product-name "Verdyra" `
     --file-description "Verdyra hydroponics monitor" `
-    --product-version 0.13.1 --file-version 0.13.1 `
+    --product-version 0.14.0 --file-version 0.14.0 `
     --distpath dist -y
 if (-not $?) { exit 1 }
 Write-Host "Built dist\Verdyra.exe"

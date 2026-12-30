@@ -4,12 +4,6 @@
 
 Verdyra displays the controller's ten measurements and records them on the device running the app. Each computer or phone keeps its own history. The ESP32-S3 controls the lamp independently.
 
-## Try the demo
-
-Open **Connection → Try demo → Scan for controllers** and connect to **Hydro-ESP1 (demo)**. On a phone, open the menu in the upper left to change pages. Try switching off **External 5 V power** in the demo. Check how the pH reading changes on **Dashboard**, then open **Metrics** and export a CSV. The [walkthrough](Desktop%20App/Readme.md#walk-through-the-demo) explains what to expect.
-
-To leave the simulator, open **Connection**, disconnect and select **Exit demo**. Simulated samples stay separate from hardware samples.
-
 ## Connect a controller
 
 1. Power the ESP32-S3 running the [full firmware](../Firmware/README.md#bench-bring-up). Disconnect any computer or phone already using the board. It accepts one Bluetooth LE connection.
@@ -34,7 +28,7 @@ git clone https://github.com/Zer0-Dayy/Verdyra.git
 cd Verdyra
 ```
 
-- [Desktop App](Desktop%20App/Readme.md#run-from-source) contains the shared Flet screens, simulator, [protocol](Desktop%20App/Protocol.py), history and exports, plus the Bleak desktop client and packaging scripts.
+- [Desktop App](Desktop%20App/Readme.md#run-from-source) contains the shared Flet screens, [protocol](Desktop%20App/Protocol.py), history and exports, plus the Bleak desktop client and packaging scripts.
 - [Android App](Android%20App/README.md#build-the-apk) stages the shared Python files with an Android Flet service for BLE. Change shared behavior in the original Python files. The generated build directory is disposable.
 - [FirmwareContract.md](FirmwareContract.md) defines the BLE v2 wire format used by both clients. The application and firmware have independent version numbers.
 

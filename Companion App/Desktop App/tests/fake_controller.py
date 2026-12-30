@@ -8,10 +8,10 @@ from Catalog import BY_SENSOR, SENSORS
 from Links import Link, Target
 from Protocol import CALIBRATABLE, MQTT_DEFAULT_PORT, MQTT_DEFAULT_PREFIX, VERSION, validate_mqtt
 
-DEMO_NODE = "Hydro-ESP1 (demo)"
-DEMO_ADDRESS = "DE:MO:00:00:00:01"
+FAKE_NODE = "Hydro-ESP1 (test)"
+FAKE_ADDRESS = "02:00:00:00:00:01"
 MQTT_PERIOD_MS = 10_000
-DEMO_DEVICE = "hydro-000001"
+FAKE_DEVICE = "hydro-000001"
 RAW_BASES = {"ph": (2650.0, 4.0), "tds": (700.0, 6.0), "light": (900.0, 30.0)}
 NOMINAL_PH = (-0.0057, 7.0 + 0.0057 * 2758.0)  # slope, offset (policy_config.h)
 FIVE_VOLT = {"hcsr04", "ph", "tds"}
@@ -26,14 +26,14 @@ BASES = {
 }
 SENSOR_OF = {metric: sensor.key for sensor in SENSORS for metric in sensor.metrics}
 # Firmware task table (include/app_config.h): name, core, stack bytes, typical free minimum.
-DEMO_TASKS = (("Safety", 1, 3072, 1180), ("PowerCoord", 0, 4096, 2210), ("AcqNormal", 1, 4096, 1460),
+FAKE_TASKS = (("Safety", 1, 3072, 1180), ("PowerCoord", 0, 4096, 2210), ("AcqNormal", 1, 4096, 1460),
               ("AcqLowPower", 0, 4096, 2650), ("WifiMqtt", 0, 6144, 2900), ("BleTransport", 0, 6144, 2480),
               ("Configuration", 0, 4096, 1920), ("Supervisor", 0, 3072, 1010), ("SerialLogger", 1, 2048, 760),
               ("StatusLed", 0, 2048, 1040))
 OVERHEAT_RULE = 0
 
 
-class DemoController:
+class FakeController:
     def __init__(self):
         self.boot = random.getrandbits(32)
         self.started = time.monotonic()
@@ -58,7 +58,7 @@ class DemoController:
         self.readings = {m: {"value": None, "health": "STARTING", "end": None, "seq": 0} for m in BASES}
         self.heap_min = 171_000
         self.cpu_peaks = [[], []]
-        self.links: set["DemoLink"] = set()
+        self.links: set["FakeLink"] = set()
         self.task: asyncio.Task | None = None
 
     def now_ms(self) -> int:
@@ -159,7 +159,7 @@ class DemoController:
         if self.wifi_state == "connected" and self.mode == "normal":
             wifi.update(ip="192.168.1.42", rssi=-58)
         return {
-            "v": VERSION, "type": "state", "node": DEMO_NODE, "fw": "0.12.0-demo", "boot": self.boot,
+            "v": VERSION, "type": "state", "node": FAKE_NODE, "fw": "0.12.0-test", "boot": self.boot,
             "uptime_ms": self.now_ms(), "link": "ble", "mode": self.mode, "power_epoch": self.power_epoch,
             "cfg_rev": self.cfg_rev, "wifi": wifi,
             "mqtt": {"state": self._mqtt_state(), "sent": self.mqtt_sent, **self.mqtt},
@@ -239,7 +239,7 @@ class DemoController:
                 validate_mqtt(host, port, prefix, device)
             except ValueError as error:
                 raise RuntimeError("bad_field") from error
-            self.mqtt = {"host": host, "port": port, "topic": f"{prefix}/{device or DEMO_DEVICE}"}
+            self.mqtt = {"host": host, "port": port, "topic": f"{prefix}/{device or FAKE_DEVICE}"}
             self.next_publish_ms = 0
             self._publish_mqtt()
             self._broadcast(self.state())
@@ -274,7 +274,7 @@ class DemoController:
                 "psram": {"total": 8_388_608, "free": 8_351_000},
                 "flash": {"app_partition": 3_342_336, "nvs_used": 47, "nvs_total": 504},
                 "stacks": [{"task": name, "core": core, "size": size, "free_min": free_min}
-                           for name, core, size, free_min in DEMO_TASKS]}
+                           for name, core, size, free_min in FAKE_TASKS]}
 
     async def _calibration_command(self, operation: str, data: dict) -> dict:
         sensor = data.get("sensor")
@@ -391,13 +391,13 @@ class DemoController:
         self.heat = heat
 
 
-class DemoLink(Link):
-    """The simulated Bluetooth link to the DemoController."""
+class FakeLink(Link):
+    """The simulated Bluetooth link to the FakeController."""
 
     kind = "ble"
     can_command = True
 
-    def __init__(self, controller: DemoController, on_message, on_disconnect):
+    def __init__(self, controller: FakeController, on_message, on_disconnect):
         super().__init__(on_message, on_disconnect)
         self.controller = controller
 
@@ -432,5 +432,5 @@ class DemoLink(Link):
         return await self.controller.command(operation, data)
 
 
-def demo_ble_targets(controller: DemoController) -> list[Target]:
-    return [Target("ble", DEMO_NODE, DEMO_ADDRESS, rssi=-52)] if controller.ble_in_range else []
+def ble_targets(controller: FakeController) -> list[Target]:
+    return [Target("ble", FAKE_NODE, FAKE_ADDRESS, rssi=-52)] if controller.ble_in_range else []

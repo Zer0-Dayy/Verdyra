@@ -1,4 +1,4 @@
-"""Bluetooth discovery and demo controls."""
+"""Bluetooth discovery."""
 
 import flet as ft
 
@@ -23,10 +23,7 @@ class ConnectionPage:
         self.root = None
 
     def build(self) -> ft.Control:
-        s = self.app.session
-        if s.demo:
-            help_text = "Scan to find the simulated controller. Exit demo to use Bluetooth."
-        elif self.app.android:
+        if self.app.android:
             help_text = ("Turn on Bluetooth and keep the screen on. Android 7–11 also needs Location. "
                          "On Android 12 or later, allow Nearby devices.")
         else:
@@ -43,21 +40,6 @@ class ConnectionPage:
             Theme.card([self.links, self.actions]),
             self.finder,
         ]
-        if s.demo:
-            c = s.demo_controller
-
-            def toggle(label, value, setter):
-                return ft.Row([ft.Text(label, expand=True, size=14),
-                               ft.Switch(value=value, tooltip=label,
-                                         on_change=lambda e: setter(bool(e.control.value)))])
-
-            sections.append(Theme.card([
-                Theme.title("Demo controls", 17),
-                toggle("Controller in range", c.ble_in_range, c.set_ble_in_range),
-                toggle("External 5 V power", c.external_power, c.set_external_power),
-                toggle("Wi-Fi outage", c.wifi_outage, c.set_wifi_outage),
-                toggle("Overheating (alarm 0)", c.heat, c.set_heat),
-            ]))
         self.root = ft.Column(sections, spacing=16)
         self.refresh("all")
         return self.root
@@ -84,11 +66,8 @@ class ConnectionPage:
         if s.connected or s.ble_reconnecting:
             actions.append(ft.OutlinedButton("Disconnect", icon=ft.Icons.LINK_OFF_ROUNDED,
                                              on_click=lambda e: self.app.run(self._disconnect)))
-        else:
-            actions.append(ft.OutlinedButton("Exit demo" if s.demo else "Try demo",
-                                             disabled=self.busy or self.scanning,
-                                             on_click=self.app.switch_mode))
         self.actions.controls = actions
+        self.actions.visible = bool(actions)
         self.finder.visible = not (s.connected or s.ble_reconnecting)
         self.scan_button.disabled = self.scanning or self.busy or s.connected or s.ble_reconnecting
         self.scan_ring.visible = self.scanning
@@ -132,12 +111,9 @@ class ConnectionPage:
         try:
             self.targets = await self.app.session.scan()
             if not self.targets:
-                if self.app.session.demo:
-                    self.feedback = "Turn on Controller in range below, then scan again."
-                else:
-                    prefix = "Other BLE devices were detected. " if self.app.android else ""
-                    self.feedback = (prefix + "No Verdyra controller found. Check that the ESP is running "
-                                     "the full firmware and disconnect any other client.")
+                prefix = "Other BLE devices were detected. " if self.app.android else ""
+                self.feedback = (prefix + "No Verdyra controller found. Check that the ESP is running "
+                                 "the full firmware and disconnect any other client.")
         except Exception as error:
             self.feedback = str(error)
         finally:
