@@ -140,7 +140,7 @@ jobs:
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
           "$signer" sign --ks "$key" --ks-key-alias verdyra --ks-pass env:STORE_PASSWORD Verdyra-android.apk
           "$signer" verify --verbose --print-certs Verdyra-android.apk > "$RUNNER_TEMP/cert"
-          grep -iq '73aa2b6c95cdf10a0e14f2e983cb6d16028b645301e3bf28ee87d30d81d0cc51' "$RUNNER_TEMP/cert"
+          grep -iq '7b6a23910108630b419385780858ad71f276669c5ac07b0148dd8f8d74fb77b7' "$RUNNER_TEMP/cert"
           echo "verified=true" >> "$GITHUB_OUTPUT"
       - name: Draft a GitHub release
         if: steps.sign.outputs.verified == 'true'

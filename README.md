@@ -12,6 +12,10 @@ when Verdyra is disconnected.
 
 ## Download Verdyra
 
+> **Android users upgrading from v0.13.x or earlier**
+>
+> Verdyra changed its signing key in v0.14.0. Before uninstalling the old app, export your readings from **Metrics** to CSV or JSON and verify the files outside the app. Uninstalling removes local readings and settings. The exports are for reference and cannot be imported back into the app. Uninstall the old version, then install the new APK.
+
 Choose the companion app for your device. The downloads include Python and the app libraries.
 
 | Platform | Latest stable download | Setup |

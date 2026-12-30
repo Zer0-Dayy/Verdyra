@@ -6,6 +6,10 @@ The APK targets Android 7.1 (API 25) and newer. A live connection requires Bluet
 
 ## Install
 
+> **Android users upgrading from v0.13.x or earlier**
+>
+> Verdyra changed its signing key in v0.14.0. Before uninstalling the old app, export your readings from **Metrics** to CSV or JSON and verify the files outside the app. Uninstalling removes local readings and settings. The exports are for reference and cannot be imported back into the app. Uninstall the old version, then install the new APK.
+
 1. Download the APK from the project release and [verify the file](../README.md#verify-a-download).
 2. On **Android 7.1**, temporarily enable **Settings → Security → Unknown sources**. Open the APK from Downloads, install it and turn **Unknown sources** off again. On **Android 8 or newer**, grant the browser or file manager permission to install unknown apps when prompted, then revoke that permission after installation.
 3. Launch **Verdyra**. Use the upper-left menu for navigation on a narrow screen. Open **Connection** to [scan for your controller](../README.md#connect-a-controller).
@@ -19,7 +23,7 @@ The APK targets Android 7.1 (API 25) and newer. A live connection requires Bluet
 
 ### Scanning on Android 7.1 and LineageOS 14.1
 
-1. Install the signed update over your existing installation to keep your readings. Open **Connection**.
+1. Follow the [installation steps](#install), then open **Connection**.
 2. Turn on Bluetooth and the system Location switch. In **Settings → Apps → Verdyra → Permissions**, allow **Location**. If LineageOS Privacy Guard is enabled for Verdyra, check that it permits location access.
 3. Disconnect the desktop app or any other client. Tap **Scan for controllers** once and keep the screen on for nine seconds. Look for **Hydro-ESP1**.
 
@@ -57,10 +61,10 @@ Protocol decoding, calibration, diagnostics and storage use the same Python code
 
 ## Signing and updates
 
-Keep the original PKCS#12 keystore and its password backed up privately. The release certificate SHA-256 fingerprint is
+Keep the v0.14.0 PKCS#12 keystore and its password backed up privately. The release certificate SHA-256 fingerprint is
 
 ```text
-73:AA:2B:6C:95:CD:F1:0A:0E:14:F2:E9:83:CB:6D:16:02:8B:64:53:01:E3:BF:28:EE:87:D3:0D:81:D0:CC:51
+7B:6A:23:91:01:08:63:0B:41:93:85:78:08:58:AD:71:F2:76:66:9C:5A:C0:7B:01:48:DD:8F:8D:74:FB:77:B7
 ```
 
 For manual signing, use Android SDK Build Tools on the generated APK. Substitute the actual paths. Enter the password at the prompt.
@@ -70,7 +74,7 @@ apksigner sign --ks /private/Verdyra.p12 --ks-key-alias verdyra --out Verdyra-an
 apksigner verify --verbose --print-certs Verdyra-android.apk
 ```
 
-Compare the signer fingerprint and verify the APK installs over the previous version without losing readings. Keep the application ID and signer unchanged.
+Compare the signer fingerprint and verify that updates signed with the v0.14.0 key install over v0.14.0 or later without losing readings. Keep the application ID and signer unchanged.
 
 ## Android 7.1 hardware check
 
